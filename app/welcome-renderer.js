@@ -1,12 +1,10 @@
 import HtmlTranslate from './utils/htmlTranslate.js'
-import { setSameWidths } from './utils/sameWidths.js'
+import { fillCities } from './cityOptions-renderer.js'
 import './platform.js'
 
-let eventsAttached = false
-
-window.onload = async (event) => {
-  const settings = await window.settings.currentSettings()
-  await new HtmlTranslate(document).translate()
+window.onload = async () => {
+  const language = document.querySelector('#language')
+  const city = document.querySelector('#city')
 
   document.ondragover = event =>
     event.preventDefault()
@@ -14,83 +12,31 @@ window.onload = async (event) => {
   document.ondrop = event =>
     event.preventDefault()
 
-  setTimeout(() => { eventsAttached = true }, 500)
-
-  if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    const imagesWithDarkVersion = document.querySelectorAll('[data-has-dark-version]')
-    imagesWithDarkVersion.forEach(image => {
-      // replace last occurance https://github.com/electron-userland/electron-builder/issues/5152
-      const newSource = image.src.replace(/.([^.]*)$/, '-dark.' + '$1')
-      image.src = newSource
-    })
-  }
-
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
-    const imagesWithDarkVersion = document.querySelectorAll('[data-has-dark-version]')
-    if (event.matches) {
-      imagesWithDarkVersion.forEach(image => {
-        const newSource = image.src.replace(/.([^.]*)$/, '-dark.' + '$1')
-        image.src = newSource
-      })
-    } else {
-      imagesWithDarkVersion.forEach(image => {
-        const newSource = image.src.replace('-dark.', '.')
-        image.src = newSource
-      })
-    }
-  })
-
-  window.stretchly.onTranslate(async () => {
+  async function render () {
+    const settings = await window.settings.currentSettings()
     await new HtmlTranslate(document).translate()
-    setTimeout(() => setSameWidths(), 100)
-  })
-
-  document.querySelectorAll('input[type="radio"]').forEach(radio => {
-    let value
-    switch (radio.value) {
-      case 'true':
-        value = true
-        break
-      case 'false':
-        value = false
-        break
-      default:
-        value = radio.value
-    }
-    radio.checked = settings[radio.name] === value
-    if (!eventsAttached) {
-      radio.onchange = (event) => {
-        window.settings.saveSetting(radio.name, value)
-      }
-    }
-  })
-
-  document.querySelector('#language').value = settings.language
-  document.querySelector('#language').focus()
-  if (!eventsAttached) {
-    document.querySelector('#language').onchange = (event) => {
-      window.settings.saveSetting('language', event.target.value)
-    }
+    document.documentElement.lang = settings.language
+    language.value = settings.language
+    document.querySelector(settings.workHoursOnly ? '#workOnly' : '#allDay').checked = true
+    const { cities } = await window.prayer.info()
+    const chosen = fillCities(city, cities, settings)
+    document.querySelector('#cityNote').hidden = chosen?.confirmed !== false
   }
 
-  setTimeout(() => setSameWidths(), 100)
-
-  document.querySelectorAll('button').forEach(button => {
-    if (!eventsAttached) {
-      button.onclick = () => {
-        window.settings.saveSetting('isFirstRun', false)
-        switch (button.getAttribute('data-location')) {
-          case 'tutorial':
-            window.electronApi.openExternal('https://hovancik.net/stretchly/about')
-            break
-          case 'preferences':
-            window.stretchly.openPreferences()
-            break
-          default:
-            break
-        }
-        window.stretchly.closeWindow()
-      }
-    }
+  language.onchange = () => window.settings.saveSetting('language', language.value)
+  city.onchange = async () => {
+    await window.settings.saveSetting('city', city.value)
+    await render()
+  }
+  document.querySelectorAll('input[type="radio"]').forEach(radio => {
+    radio.onchange = () => window.settings.saveSetting(radio.name, radio.value === 'true')
   })
+  document.querySelector('#start').onclick = async () => {
+    await window.settings.saveSetting('isFirstRun', false)
+    window.stretchly.closeWindow()
+  }
+
+  window.stretchly.onTranslate(render)
+  await render()
+  language.focus()
 }

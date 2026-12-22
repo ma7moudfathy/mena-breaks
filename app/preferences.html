@@ -18,32 +18,32 @@
   <nav class="navigation">
     <a href="#" class="active" data-section="settings">
       <div>
-        <img src="images/preferences/settings.svg">
+        <img src="images/preferences/settings.svg" alt="">
         <span data-i18next="preferences.nav.settings"></span>
+      </div>
+    </a>
+    <a href="#" data-section="prayer">
+      <div>
+        <img src="images/preferences/prayer.svg" alt="">
+        <span data-i18next="preferences.nav.prayer"></span>
       </div>
     </a>
     <a href="#" data-section="schedule">
       <div>
-        <img src="images/preferences/schedule.svg">
+        <img src="images/preferences/schedule.svg" alt="">
         <span data-i18next="preferences.nav.schedule"></span>
       </div>
     </a>
     <a href="#" data-section="theme">
       <div>
-        <img src="images/preferences/theme.svg">
+        <img src="images/preferences/theme.svg" alt="">
         <span data-i18next="preferences.nav.theme"></span>
       </div>
     </a>
     <a href="#" data-section="about">
       <div>
-        <img src="images/preferences/about.svg">
+        <img src="images/preferences/about.svg" alt="">
         <span data-i18next="preferences.nav.about"></span>
-      </div>
-    </a>
-    <a href="#" data-section="heart">
-      <div>
-        <img src="images/preferences/heart.svg">
-        <span data-i18next="preferences.nav.heart"></span>
       </div>
     </a>
   </nav>
@@ -85,58 +85,8 @@
       <label data-i18next="preferences.settings.language" for="language"></label>
       <div class="has-select">
         <select name="language" id="language">
-          <!--Keep languages in the alphabet order-->
-          <option value="ajp">اللهجة الأردنية</option>
-          <option value="bg">Български</option>
-          <option value="be">Беларуская мова</option>
-          <option value="bn">বাংলা</option>
-          <option value="ca">Català</option>
-          <option value="cs">Čeština</option>
-          <option value="da">Dansk</option>
-          <option value="de">Deutsch</option>
-          <option value="el">Ελληνικά</option>
+          <option value="ar">العربية</option>
           <option value="en">English</option>
-          <option value="eo">Esperanto</option>
-          <option value="es">Español</option>
-          <option value="et">Eesti keel</option>
-          <option value="fa">فارسی</option>
-          <option value="fi">Suomi</option>
-          <option value="fil">Wikang Filipino</option>
-          <option value="fr">Français</option>
-          <option value="gl">Galego</option>
-          <option value="gu">ગુજરાતી</option>
-          <option value="he">עברית</option>
-          <option value="hi">हिन्दी</option>
-          <option value="hu">Magyar</option>
-          <option value="id">Bahasa Indonesia</option>
-          <option value="it">Italiano</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="lt">Lietuvių</option>
-          <option value="lv">Latviešu</option>
-          <option value="mk">Македонски</option>
-          <option value="nb-NO">Bokmål</option>
-          <option value="nl">Nederlands</option>
-          <option value="np">नेपाली</option>
-          <option value="pl">Polski</option>
-          <option value="pt">Português</option>
-          <option value="pt-BR">Brasileiro</option>
-          <option value="pu">ਪੰਜਾਬੀ</option>
-          <option value="ro">Română</option>
-          <option value="ru">Русский</option>
-          <option value="si">සිංහල</option>
-          <option value="sk">Slovenčina</option>
-          <option value="sl">Slovenščina</option>
-          <option value="sr">српски језик</option>
-          <option value="sv">Svenska</option>
-          <option value="ta">தமிழ்</option>
-          <option value="th">ภาษาไทย</option>
-          <option value="tr">Türkçe</option>
-          <option value="uk">Українська</option>
-          <option value="vi">Tiếng Việt</option>
-          <option value="yi">ייִדיש</option>
-          <option value="zh-CN">简体中文</option>
-          <option value="zh-TW">正體中文</option>
         </select>
       </div>
     </div>
@@ -284,8 +234,8 @@
       </span>
     </div>
     <div class="appearance">
-      <input type="radio" value="#478484" name="longBreakColor" id="greenClouds">
-      <label data-i18next="preferences.theme.greenClouds" for="greenClouds"></label>
+      <input type="radio" value="#0A0E27" name="longBreakColor" id="night">
+      <label data-i18next="preferences.theme.night" for="night"></label>
     </div>
     <div class="appearance">
       <input type="radio" value="#633738" name="longBreakColor" id="autumnBeBlessed">
@@ -301,7 +251,7 @@
       <label data-i18next="preferences.theme.graphiteCrystal" for="graphiteCrystal"></label>
     </div>
     <div class="appearance">
-      <input type="radio" value="#A49898" name="longBreakColor" id="coffeeKisses">
+      <input type="radio" value="#6F5F5F" name="longBreakColor" id="coffeeKisses">
       <label data-i18next="preferences.theme.coffeeKisses" for="coffeeKisses"></label>
     </div>
     <div class="appearance">
@@ -326,22 +276,22 @@
     <div class="sounds">
       <input type="radio" value="crystal-glass" name="longBreakEndSound" id="crystalGlass">
       <label data-i18next="preferences.theme.crystalGlass" for="crystalGlass"></label>
-      <img src="images/preferences/speaker.png" data-has-dark-version alt="Play sound">
+      <button type="button" class="play" data-i18next-label="preferences.theme.playSound"><img src="images/preferences/speaker.png" data-has-dark-version alt=""></button>
     </div>
     <div class="sounds">
       <input type="radio" value="wind-chime" name="longBreakEndSound" id="windChime">
       <label data-i18next="preferences.theme.windChime" for="windChime"></label>
-      <img src="images/preferences/speaker.png" data-has-dark-version alt="Play sound">
+      <button type="button" class="play" data-i18next-label="preferences.theme.playSound"><img src="images/preferences/speaker.png" data-has-dark-version alt=""></button>
     </div>
     <div class="sounds">
       <input type="radio" value="tic-toc" name="longBreakEndSound" id="ticToc">
       <label data-i18next="preferences.theme.ticToc" for="ticToc"></label>
-      <img src="images/preferences/speaker.png" data-has-dark-version alt="Play sound">
+      <button type="button" class="play" data-i18next-label="preferences.theme.playSound"><img src="images/preferences/speaker.png" data-has-dark-version alt=""></button>
     </div>
     <div class="sounds">
       <input type="radio" value="reverie" name="longBreakEndSound" id="reverie">
       <label data-i18next="preferences.theme.reverie" for="reverie"></label>
-      <img src="images/preferences/speaker.png" data-has-dark-version alt="Play sound">
+      <button type="button" class="play" data-i18next-label="preferences.theme.playSound"><img src="images/preferences/speaker.png" data-has-dark-version alt=""></button>
     </div>
     <div>
       <hr>
@@ -351,11 +301,11 @@
       </span>
     </div>
     <div>
-      <div class="has-select">
+      <div class="has-select win32-hidden linux-hidden">
+        <label for="trayIconStyle" data-i18next="preferences.theme.trayIconStyleLabel"></label>
         <select name="trayIconStyle" id="trayIconStyle">
           <option value="default" data-i18next="preferences.theme.trayIconStyleDefault"></option>
           <option value="time" data-i18next="preferences.theme.trayIconStyleTime"></option>
-          <option value="progress" data-i18next="preferences.theme.trayIconStyleProgress"></option>
         </select>
       </div>
     </div>
@@ -368,31 +318,113 @@
       <label data-i18next="preferences.theme.monochrome" for="monochrome"></label>
     </div>
   </div>
-  <div class="about hidden">
+  <div class="prayer hidden">
+    <div class="field">
+      <label for="city" data-i18next="preferences.prayer.city"></label>
+      <select id="city" aria-describedby="cityNote"></select>
+    </div>
+    <p class="note" id="cityNote" data-i18next="preferences.prayer.unconfirmed" hidden></p>
+    <span id="todayHeading" data-i18next="preferences.prayer.today"></span>
+    <ul class="times" aria-labelledby="todayHeading"></ul>
+    <p class="note" data-i18next="preferences.prayer.disclaimer"></p>
     <div>
-      <div>
-        <img src="images/stretchly.svg" data-has-dark-version alt="Stretchy logo">
-        <span>Stretchly</span>
+      <input type="checkbox" value="prayerBreaks" id="prayerBreaks">
+      <label data-i18next="preferences.prayer.prayerBreaks" for="prayerBreaks"></label>
+    </div>
+    <div class="field">
+      <label data-i18next="preferences.prayer.duration" for="prayerBreakDuration"></label>
+      <input type="range" min="5" max="30" step="1" name="prayerBreakDuration" data-divisor="60000" id="prayerBreakDuration">
+      <output data-unit="minutes"></output>
+    </div>
+    <div class="field">
+      <label data-i18next="preferences.prayer.offset" for="prayerOffset"></label>
+      <input type="number" min="-30" max="30" step="1" id="prayerOffset" dir="ltr" aria-describedby="offsetHelp">
+      <span class="note" id="offsetHelp" data-i18next="preferences.prayer.offsetHelp"></span>
+    </div>
+    <hr>
+    <div>
+      <input type="checkbox" value="ramadanMode" id="ramadanMode" aria-describedby="ramadanHelp">
+      <label data-i18next="preferences.prayer.ramadan" for="ramadanMode"></label>
+    </div>
+    <p class="note" id="ramadanHelp" data-i18next="preferences.prayer.ramadanHelp"></p>
+    <hr>
+    <div>
+      <input type="checkbox" value="workHoursOnly" id="workHoursOnly">
+      <label data-i18next="preferences.prayer.workHoursOnly" for="workHoursOnly"></label>
+    </div>
+    <fieldset id="workTimes">
+      <legend data-i18next="preferences.prayer.workDays"></legend>
+      <div class="field">
+        <span>
+          <input type="checkbox" data-day="0" id="day0">
+          <label for="day0"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="1" id="day1">
+          <label for="day1"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="2" id="day2">
+          <label for="day2"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="3" id="day3">
+          <label for="day3"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="4" id="day4">
+          <label for="day4"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="5" id="day5">
+          <label for="day5"></label>
+        </span>
+        <span>
+          <input type="checkbox" data-day="6" id="day6">
+          <label for="day6"></label>
+        </span>
       </div>
+      <p class="note" id="oneDay" role="status" data-i18next="preferences.prayer.oneDay" hidden></p>
+      <p class="field">
+        <label data-i18next="preferences.prayer.from" for="workStart"></label>
+        <select id="workStart" dir="ltr"></select>
+        <label data-i18next="preferences.prayer.to" for="workEnd"></label>
+        <select id="workEnd" dir="ltr"></select>
+      </p>
+      <p class="note" data-i18next="preferences.prayer.overnight"></p>
+    </fieldset>
+    <div></div>
+  </div>
+  <div class="about hidden">
+    <div class="brand">
+      <img src="images/icon.svg" alt="">
+      <span class="name" data-i18next="app.name"></span>
       <span data-i18next="preferences.about.tagline"></span>
     </div>
     <div>
       <span data-i18next="preferences.about.version"></span>
-      <span class="version"></span>
+      <bdi class="version"></bdi>
     </div>
+    <a href="https://mahmoudfathy.net" data-i18next="preferences.about.madeBy"></a>
     <div>
       <input type="checkbox" value="checkNewVersion" id="checkNewVersion">
       <label data-i18next="preferences.about.checkNewVersion" for="checkNewVersion"></label>
-      <br />(<span data-i18next="preferences.about.latestVersion"></span>
-      <span class="latest-version"></span>)
+      <div id="latest" hidden>(<span data-i18next="preferences.about.latestVersion"></span>
+      <bdi class="latest-version"></bdi>)</div>
     </div>
     <div>
-      <img src="images/preferences/home.svg" data-has-dark-version alt="Home">
-      <div>
-        <span data-i18next="preferences.about.learnMore"></span>
-        <a data-i18next="preferences.about.ourWebsite" href="https://hovancik.net/stretchly/"></a>
-        <span data-i18next="preferences.about.dot"></span>
-      </div>
+      <span data-i18next="preferences.about.basedOn"></span>
+      <a href="https://github.com/hovancik/stretchly"><bdi>Stretchly</bdi></a>
+      <span data-i18next="preferences.about.by"></span>
+      <a href="https://hovancik.net"><bdi>Jan Hovancik</bdi></a><span data-i18next="preferences.about.license"></span>
+      <a href="https://github.com/hovancik/stretchly/blob/trunk/LICENSE"><bdi>BSD-2-Clause</bdi></a>
+    </div>
+    <div>
+      <span data-i18next="preferences.about.adhan"></span>
+      <a href="https://github.com/batoulapps/adhan-js"><bdi>adhan (MIT)</bdi></a>
+      <br />
+      <span data-i18next="preferences.about.geonames"></span>
+      <a href="https://www.geonames.org"><bdi>GeoNames (CC BY 4.0)</bdi></a>
     </div>
     <div class="debug">
       <div class="hidden">
@@ -423,32 +455,6 @@
           <button>copy to clipboard</button>
         </p>
       </div>
-    </div>
-    <div>
-      <span data-i18next="preferences.about.developedBy"></span>
-      <a data-i18next="preferences.about.janH" href="https://hovancik.net/"></a>
-    </div>
-    <div>
-      <span data-i18next="preferences.about.designedBy"></span>
-      (<a href="http://www.colinshanley.com/">www.colinshanley.com</a>)
-    </div>
-  </div>
-  <div class="heart hidden">
-    <div>
-      <img src="images/stretchly.svg" data-has-dark-version alt="Stretchy logo">
-    </div>
-    <div>
-      <span data-i18next="preferences.heart.loveStretchly"></span>
-    </div>
-    <div>
-      <span data-i18next="preferences.heart.desc1"></span>
-    </div>
-    <div>
-      <span data-i18next="preferences.heart.desc2"></span>
-    </div>
-    <div>
-      <button type="button" name="supportStretchly" data-same-width-button
-        data-i18next="preferences.heart.supportStretchly"></button>
     </div>
   </div>
 </body>

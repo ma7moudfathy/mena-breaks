@@ -6,7 +6,7 @@ import './platform.js'
 
 window.onload = async (event) => {
   const [idea, started, duration, strictMode, postpone,
-    postponePercent, backgroundColor, danger, breakHealthMode, backgroundImage] = await window.breaks.getBreakData()
+    postponePercent, backgroundColor, danger, breakHealthMode, backgroundImage, postponeTime] = await window.breaks.getBreakData()
 
   applyBreakBackground(backgroundImage)
 
@@ -25,7 +25,12 @@ window.onload = async (event) => {
 
   const longBreakColor = await window.settings.get('longBreakColor')
 
-  new HtmlTranslate(document).translate()
+  const locale = await window.settings.get('language')
+  document.documentElement.lang = locale
+  await new HtmlTranslate(document).translate()
+  const postponeMinutes = Math.round((postponeTime ?? await window.settings.get('longBreakPostponeTime')) / 60000)
+  document.querySelector('#postpone .label').textContent =
+    await window.i18next.t('break.postponeBy', { count: postponeMinutes })
   applyBreakHealthEffect(danger, breakHealthMode, longBreakColor)
 
   const runOnce = createRunOnce()
@@ -72,7 +77,6 @@ window.onload = async (event) => {
 
   let manualAwaiting = false
 
-  const locale = await window.settings.get('language')
   const showCurrentTime = await window.settings.get('currentTimeInBreaks')
   const currentTimeFormat = await window.settings.get('currentTimeInBreaksFormat')
   const currentTimeElement = showCurrentTime ? document.querySelector('.breaks > :last-child') : null

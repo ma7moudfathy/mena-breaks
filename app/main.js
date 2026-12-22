@@ -14,13 +14,20 @@ import i18next from 'i18next'
 import Backend from 'i18next-fs-backend'
 import log from 'electron-log/main.js'
 import Store from 'electron-store'
-import humanizeDuration from 'humanize-duration'
 
 import {
   canPostpone, canSkip, formatTimeRemaining,
-  minutesRemaining, insideWindowsStore, insideFlatpak, insideSnap, insideWindowsPortable,
+  minutesRemaining, insideWindowsPortable,
   shouldRelaunchWithX11, shouldSuggestX11OnWayland
 } from './utils/utils.js'
+import {
+  PRAYER_POSTPONE_MS,
+  REPLAN_SETTING_KEYS,
+  getPrayerInfo,
+  isRamadanFastingWindow,
+  validateSetting
+} from './utils/prayerSchedule.js'
+import { filterIdeasForFasting } from './utils/fastingIdeas.js'
 import IdeasLoader from './utils/ideasLoader.js'
 import BreaksPlanner from './breaksPlanner.js'
 import AppIcon from './utils/appIcon.js'
@@ -35,7 +42,6 @@ import DisplayManager from './utils/displayManager.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-const syncPreferencesUrl = new URL('https://my.stretchly.net/app/v2')
 
 let handlingUncaughtException = false
 process.on('uncaughtException', (err, _) => {
@@ -44,16 +50,17 @@ process.on('uncaughtException', (err, _) => {
     return
   }
   handlingUncaughtException = true
+  const appName = i18next.isInitialized ? i18next.t('app.name') : 'Fasil'
   const dialogOpts = {
     type: 'error',
-    title: 'Stretchly',
-    message: 'An error occurred while running Stretchly and it will now quit. To report the issue, click Report.',
+    title: appName,
+    message: `An error occurred while running ${appName} and it will now quit. To report the issue, click Report.`,
     buttons: ['Report', 'OK']
   }
   dialog.showMessageBox(dialogOpts).then(async (returnValue) => {
     if (returnValue.response === 0) {
       try {
-        await shell.openExternal('https://github.com/hovancik/stretchly/issues')
+        await shell.openExternal('https://github.com/ma7moudfathy/mena-breaks/issues')
       } catch (error) {
         log.error(error)
       }
@@ -73,7 +80,9 @@ nativeTheme.on('updated', function theThemeHasChanged () {
 })
 
 let miniBreakIdeas
+let fastingMiniBreakIdeas
 let longBreakIdeas
+let fastingLongBreakIdeas
 let backgroundImages
 let breakPlanner
 let appIcon = null
@@ -82,10 +91,10 @@ let displayManager = null
 let processWin = null
 let miniBreakWins = null
 let longBreakWins = null
+let activeLongBreakIsPrayer = false
 let preferencesWin = null
 let welcomeWin = null
 let advancedPreferencesWin = null
-let syncPreferencesWin = null
 let settings
 let pausedForSuspendOrLock = false
 let nextIdea = null
@@ -93,8 +102,13 @@ let lastBreak = null
 let danger = 0
 let updateChecker
 let currentTrayIconPath = null
+let currentTrayTitle = null
 let currentTrayMenuTemplate = null
 let trayUpdateIntervalObj = null
+
+const hasCustomUserDataDir = process.argv.some(arg =>
+  arg === '--user-data-dir' || arg.startsWith('--user-data-dir=')
+)
 
 if (insideWindowsPortable()) {
   const portableDataPath = join(process.env.PORTABLE_EXECUTABLE_DIR, 'Data')
@@ -102,14 +116,16 @@ if (insideWindowsPortable()) {
     mkdirSync(portableDataPath, { recursive: true })
   }
   app.setPath('userData', portableDataPath)
+} else if (!hasCustomUserDataDir) {
+  app.setPath('userData', join(app.getPath('appData'), 'mena-breaks'))
 }
 
 log.initialize({ preload: true })
 
-// Match the appId the installer stamps onto the shortcut so notifications show Stretchly.
-// Skip the Store build (OS-assigned AUMID) and unpackaged dev runs.
-if (process.platform === 'win32' && !insideWindowsStore() && app.isPackaged) {
-  app.setAppUserModelId('net.hovancik.stretchly')
+// Match the appId the installer stamps onto the shortcut so notifications show the app name.
+// Skip unpackaged dev runs.
+if (process.platform === 'win32' && app.isPackaged) {
+  app.setAppUserModelId('net.mahmoudfathy.breaks')
 }
 
 const global = {
@@ -216,7 +232,7 @@ if (!gotTheLock) {
         let windows
         if (reference === 'finishMiniBreak') {
           windows = miniBreakWins
-        } else if (reference === 'finishLongBreak') {
+        } else if (reference === 'finishLongBreak' || reference === 'finishPrayerBreak') {
           windows = longBreakWins
         }
         const win = windows?.find(win =>
@@ -284,179 +300,6 @@ async function initialize (isAppStart = true) {
   if (!settings) {
     settings = new Store({
       defaults: defaultSettings,
-      beforeEachMigration: (store, context) => {
-        log.info(`Stretchly: migrating preferences from Stretchly v${context.fromVersion} to v${context.toVersion}`)
-      },
-      migrations: {
-        '1.13.0': store => {
-          if (store.has('pauseBreaksShortcut')) {
-            store.set('pauseBreaksToggleShortcut', store.get('pauseBreaksShortcut'))
-            log.info(`Stretchly: settings pauseBreaksToggleShortcut to "${store.get('pauseBreaksShortcut')}"`)
-            store.delete('pauseBreaksShortcut')
-            log.info('Stretchly: removing pauseBreaksShortcut')
-          } else {
-            log.info('Stretchly: not migrating pauseBreaksShortcut')
-          }
-          if (store.has('pauseBreaksShortcut')) {
-            store.delete('resumeBreaksShortcut')
-            log.info('Stretchly: removing resumeBreaksShortcut')
-          }
-        },
-        '1.17.0': store => {
-          if (store.has('showBreakActionsInStrictMode')) {
-            store.set('showTrayMenuInStrictMode', store.get('showBreakActionsInStrictMode'))
-            log.info(`Stretchly: settings showTrayMenuInStrictMode to "${store.get('showBreakActionsInStrictMode')}"`)
-            store.delete('showBreakActionsInStrictMode')
-            log.info('Stretchly: removing showBreakActionsInStrictMode')
-          } else {
-            log.info('Stretchly: not migrating showBreakActionsInStrictMode')
-          }
-        },
-        '1.18.2': store => {
-          if (insideFlatpak() || insideWindowsStore() || insideSnap()) {
-            if (!store.get('disableAppUpdateFeatures')) {
-              store.set('disableAppUpdateFeatures', true)
-              log.info('Stretchly: setting disableAppUpdateFeatures to true because we are in Flatpak/Windows Store/Snap build')
-            }
-          }
-        },
-        '1.19.0': store => {
-          if (store.has('audio')) {
-            const legacyAudio = store.get('audio')
-            store.set('longBreakAudio', legacyAudio)
-            log.info(`Stretchly: migrating audio to longBreakAudio with value "${legacyAudio}"`)
-            store.delete('audio')
-            log.info('Stretchly: removing audio')
-          } else {
-            log.info('Stretchly: not migrating audio to longBreakAudio')
-          }
-          if (store.has('microbreakStartSoundPlaying')) {
-            const val = store.get('microbreakStartSoundPlaying') ? store.get('miniBreakAudio', defaultSettings.miniBreakEndSound) : 'silence'
-            store.set('miniBreakStartSound', val)
-            log.info(`Stretchly: migrating microbreakStartSoundPlaying to miniBreakStartSound with value "${val}"`)
-            store.delete('microbreakStartSoundPlaying')
-            log.info('Stretchly: removing microbreakStartSoundPlaying')
-          } else {
-            log.info('Stretchly: not migrating microbreakStartSoundPlaying')
-          }
-          if (store.has('breakStartSoundPlaying')) {
-            const val = store.get('breakStartSoundPlaying') ? store.get('longBreakAudio', defaultSettings.longBreakEndSound) : 'silence'
-            store.set('longBreakStartSound', val)
-            log.info(`Stretchly: migrating breakStartSoundPlaying to longBreakStartSound with value "${val}"`)
-            store.delete('breakStartSoundPlaying')
-            log.info('Stretchly: removing breakStartSoundPlaying')
-          } else {
-            log.info('Stretchly: not migrating breakStartSoundPlaying')
-          }
-        },
-        '1.20.0': store => {
-          if (store.has('timeToBreakInTray')) {
-            if (store.get('timeToBreakInTray')) {
-              store.set('trayIconStyle', 'time')
-              log.info('Stretchly: migrating timeToBreakInTray to trayIconStyle="time"')
-            } else {
-              store.set('trayIconStyle', 'default')
-              log.info('Stretchly: migrating tray settings to trayIconStyle="default"')
-            }
-            store.delete('timeToBreakInTray')
-          }
-        },
-        '1.22.0': store => {
-          if (store.has('useMonochromeInvertedTrayIcon')) {
-            if (store.get('useMonochromeInvertedTrayIcon')) {
-              store.set('trayIconThemeSource', 'dark')
-              log.info('Stretchly: migrating useMonochromeInvertedTrayIcon to trayIconThemeSource="dark"')
-            } else {
-              store.set('trayIconThemeSource', 'system')
-              log.info('Stretchly: migrating useMonochromeInvertedTrayIcon to trayIconThemeSource="system"')
-            }
-            store.delete('useMonochromeInvertedTrayIcon')
-          } else {
-            log.info('Stretchly: not migrating useMonochromeInvertedTrayIcon')
-          }
-          if (store.get('appExclusionsCheckInterval') === 1000) {
-            store.set('appExclusionsCheckInterval', 2000)
-            log.info('Stretchly: migrating appExclusionsCheckInterval from 1000 to 2000')
-          } else {
-            log.info('Stretchly: not migrating appExclusionsCheckInterval')
-          }
-        },
-        '1.23.0': store => {
-          const legacyShortcuts = {
-            pauseBreaksFor30MinutesShortcut: 1800000,
-            pauseBreaksFor1HourShortcut: 3600000,
-            pauseBreaksFor2HoursShortcut: 7200000,
-            pauseBreaksFor5HoursShortcut: 18000000
-          }
-          if (Object.keys(legacyShortcuts).some(key => store.has(key))) {
-            const entries = Object.entries(legacyShortcuts).map(([key, duration]) => {
-              const shortcut = store.get(key)
-              return { duration, shortcut: typeof shortcut === 'string' ? shortcut : '' }
-            })
-            store.set('pauseBreaksDurations', entries)
-            log.info(`Stretchly: migrating pause durations and shortcuts to pauseBreaksDurations: ${JSON.stringify(entries)}`)
-            for (const key of Object.keys(legacyShortcuts)) {
-              if (store.has(key)) {
-                store.delete(key)
-                log.info(`Stretchly: removing ${key}`)
-              }
-            }
-          } else {
-            log.info('Stretchly: not migrating pauseBreaksDurations')
-          }
-          const legacyMiniBreakSettings = {
-            microbreak: 'miniBreak',
-            microbreakDuration: 'miniBreakDuration',
-            microbreakInterval: 'miniBreakInterval',
-            microbreakNotification: 'miniBreakNotification',
-            microbreakNotificationInterval: 'miniBreakNotificationInterval',
-            microbreakStrictMode: 'miniBreakStrictMode',
-            microbreakPostpone: 'miniBreakPostpone',
-            microbreakPostponeTime: 'miniBreakPostponeTime',
-            microbreakPostponesLimit: 'miniBreakPostponesLimit',
-            microbreakPostponableDurationPercent: 'miniBreakPostponableDurationPercent',
-            microbreakIdeas: 'miniBreakIdeas',
-            miniBreakAudio: 'miniBreakEndSound'
-          }
-          for (const [oldKey, newKey] of Object.entries(legacyMiniBreakSettings)) {
-            if (store.has(oldKey)) {
-              const value = store.get(oldKey)
-              store.set(newKey, value)
-              log.info(`Stretchly: migrating ${oldKey} to ${newKey} with value ${JSON.stringify(value)}`)
-              store.delete(oldKey)
-              log.info(`Stretchly: removing ${oldKey}`)
-            } else {
-              log.info(`Stretchly: not migrating ${oldKey}`)
-            }
-          }
-          const legacyLongBreakSettings = {
-            break: 'longBreak',
-            breakDuration: 'longBreakDuration',
-            breakInterval: 'longBreakInterval',
-            breakNotification: 'longBreakNotification',
-            breakNotificationInterval: 'longBreakNotificationInterval',
-            breakStrictMode: 'longBreakStrictMode',
-            breakPostpone: 'longBreakPostpone',
-            breakPostponeTime: 'longBreakPostponeTime',
-            breakPostponesLimit: 'longBreakPostponesLimit',
-            breakPostponableDurationPercent: 'longBreakPostponableDurationPercent',
-            breakIdeas: 'longBreakIdeas',
-            mainColor: 'longBreakColor',
-            longBreakAudio: 'longBreakEndSound'
-          }
-          for (const [oldKey, newKey] of Object.entries(legacyLongBreakSettings)) {
-            if (store.has(oldKey)) {
-              const value = store.get(oldKey)
-              store.set(newKey, value)
-              log.info(`Stretchly: migrating ${oldKey} to ${newKey} with value ${JSON.stringify(value)}`)
-              store.delete(oldKey)
-              log.info(`Stretchly: removing ${oldKey}`)
-            } else {
-              log.info(`Stretchly: not migrating ${oldKey}`)
-            }
-          }
-        }
-      },
       watch: true
     })
     log.info('Stretchly: loading preferences')
@@ -474,6 +317,7 @@ async function initialize (isAppStart = true) {
     breakPlanner.nextBreak()
     breakPlanner.on('startMiniBreakNotification', () => { startMiniBreakNotification() })
     breakPlanner.on('startLongBreakNotification', () => { startLongBreakNotification() })
+    breakPlanner.on('startPrayerBreakNotification', (prayer) => { startPrayerBreakNotification(prayer) })
     breakPlanner.on('startMiniBreak', () => { startMiniBreak() })
     breakPlanner.on('finishMiniBreak', (shouldPlaySound, shouldPlanNext) => {
       if (settings.get('miniBreakManualFinish')) {
@@ -490,7 +334,11 @@ async function initialize (isAppStart = true) {
         return
       }
       decreaseDanger(2)
-      finishLongBreak(shouldPlaySound, shouldPlanNext)
+      finishLongBreak(shouldPlaySound, shouldPlanNext, false)
+    })
+    breakPlanner.on('startPrayerBreak', (prayer) => { startLongBreak(prayer) })
+    breakPlanner.on('finishPrayerBreak', (shouldPlaySound, shouldPlanNext) => {
+      finishLongBreak(shouldPlaySound, shouldPlanNext, true)
     })
     breakPlanner.on('resumeBreaks', () => { resumeBreaks() })
     breakPlanner.on('updateToolTip', function () {
@@ -508,13 +356,6 @@ async function initialize (isAppStart = true) {
     app,
     settings
   })
-
-  if (!settings.get('_migratedOpenAtLogin')) {
-    // one time migration with 1.20 or after
-    settings.set('openAtLogin', await autostartManager.autoLaunchStatus())
-    settings.set('_migratedOpenAtLogin', true)
-    log.info('Stretchly: Migrated to openAtLogin')
-  }
 
   const currentAutostartValue = await autostartManager.autoLaunchStatus()
   const openAtLogin = settings.get('openAtLogin')
@@ -539,12 +380,6 @@ async function initialize (isAppStart = true) {
     } catch (error) {
       log.error('Stretchly: error creating audio directory', error)
     }
-  }
-  // Initialize portal early for Flatpak so it's ready when user opens preferences
-  if (insideFlatpak()) {
-    autostartManager.flatpakPortalManager.initialize().catch(err => {
-      log.error('Stretchly: Failed to initialize portal manager during startup:', err)
-    })
   }
 
   displayManager = new DisplayManager(settings)
@@ -583,17 +418,19 @@ async function initialize (isAppStart = true) {
     log,
     globalShortcut,
     breakPlanner,
-    functions: { pauseBreaks, resumeBreaks, skipToLongBreak, skipToMiniBreak, resetBreaks, startLastBreakAgain }
+    functions: { pauseBreaks, resumeBreaks, skipToLongBreak, skipToMiniBreak, skipToPrayerBreak, resetBreaks, startLastBreakAgain }
   })
 
   updateTray()
 }
 
 function startI18next () {
+  const configuredLang = settings.get('language')
+  const lng = configuredLang === 'ar' || configuredLang === 'en' ? configuredLang : 'ar'
   return i18next
     .use(Backend)
     .init({
-      lng: settings.get('language'),
+      lng,
       fallbackLng: 'en',
       debug: !app.isPackaged,
       backend: {
@@ -683,8 +520,9 @@ function trayIconUseDarkColors () {
   return nativeTheme.shouldUseDarkColors
 }
 
-function trayIconPath () {
+function buildTrayAppIcon () {
   const useDarkColors = trayIconUseDarkColors()
+  const timeToNext = breakPlanner.timeToNextBreak
   const params = {
     paused:
       breakPlanner.isPaused ||
@@ -696,11 +534,14 @@ function trayIconPath () {
     darkMode: useDarkColors,
     platform: process.platform,
     trayIconStyle: settings.get('trayIconStyle'),
-    timeToBreak: minutesRemaining(breakPlanner.timeToNextBreak),
-    percentage: breakPlanner.progressPercentage,
-    reference: breakPlanner.scheduler.reference
+    timeToBreak: typeof timeToNext === 'number' ? minutesRemaining(timeToNext) : null,
+    reference: breakPlanner.scheduler?.reference ?? null
   }
-  const trayIconFileName = new AppIcon(params).trayIconFileName
+  return new AppIcon(params)
+}
+
+function trayIconPath (icon = buildTrayAppIcon()) {
+  const trayIconFileName = icon.trayIconFileName
   const pathToTrayIcon = join(__dirname, '/images/app-icons/', trayIconFileName)
   return pathToTrayIcon
 }
@@ -792,38 +633,6 @@ function createAdvancedPreferencesWindow () {
   })
 }
 
-function createSyncPreferencesWindow () {
-  if (syncPreferencesWin) {
-    syncPreferencesWin.show()
-    return
-  }
-
-  syncPreferencesWin = new BrowserWindow({
-    show: false,
-    autoHideMenuBar: true,
-    width: 1000,
-    height: 700,
-    icon: windowIconPath(),
-    x: displayManager.getDisplayX(),
-    y: displayManager.getDisplayY(),
-    backgroundColor: 'whitesmoke',
-    webPreferences: {
-      preload: join(__dirname, './electron-bridge.mjs'),
-      sandbox: false
-    }
-  })
-  syncPreferencesWin.webContents.loadURL(syncPreferencesUrl.href)
-
-  syncPreferencesWin.once('closed', () => {
-    syncPreferencesWin = null
-  })
-
-  syncPreferencesWin.once('ready-to-show', () => {
-    syncPreferencesWin.center()
-    syncPreferencesWin.show()
-  })
-}
-
 function planVersionCheck (seconds = 1) {
   if (settings.get('disableAppUpdateFeatures')) return
   if (updateChecker) {
@@ -855,6 +664,15 @@ function startMiniBreakNotification () {
 function startLongBreakNotification () {
   showNotification(i18next.t('main.longBreakIn', { seconds: settings.get('longBreakNotificationInterval') / 1000 }))
   log.info('Stretchly: showing Long break notification')
+  breakPlanner.nextBreakAfterNotification()
+  updateTray()
+}
+
+function startPrayerBreakNotification (prayer) {
+  const nameKey = prayer?.isJumuah ? 'prayer.jumuah' : `prayer.${prayer?.key || 'dhuhr'}`
+  const name = i18next.t(nameKey)
+  showNotification(i18next.t('prayer.soon', { name, seconds: settings.get('longBreakNotificationInterval') / 1000 }))
+  log.info('Stretchly: showing Prayer break notification')
   breakPlanner.nextBreakAfterNotification()
   updateTray()
 }
@@ -893,7 +711,9 @@ function startMiniBreak () {
   const modalPath = 'file://' + join(__dirname, '/miniBreak.html')
   miniBreakWins = []
 
-  const idea = nextIdea || (settings.get('ideas') ? miniBreakIdeas.randomElement : [''])
+  const isFasting = !settings.get('useIdeasFromSettings') && isRamadanFastingWindow(Date.now(), settings.store)
+  const miniPool = (isFasting && fastingMiniBreakIdeas) ? fastingMiniBreakIdeas : miniBreakIdeas
+  const idea = nextIdea || (settings.get('ideas') ? miniPool.randomElement : [''])
   nextIdea = null
   lastBreak = { type: 'mini', idea }
   const backgroundImage = backgroundImages.nextImage()
@@ -955,7 +775,7 @@ function startMiniBreak () {
       focusable: showBreaksAsRegularWindows,
       alwaysOnTop: !showBreaksAsRegularWindows,
       hasShadow: false,
-      title: 'Stretchly',
+      title: i18next.t('app.name'),
       titleBarStyle: process.platform === 'darwin' ? (showBreaksAsRegularWindows ? 'default' : 'hidden') : undefined,
       titleBarOverlay: process.platform === 'darwin' ? !showBreaksAsRegularWindows : undefined,
       webPreferences: {
@@ -1061,14 +881,16 @@ function startMiniBreak () {
   }
 }
 
-function startLongBreak () {
+function startLongBreak (prayer = null) {
   if (longBreakWins) {
     log.warn('Stretchly: Long break already running, not starting Long break')
     return
   }
 
-  const breakDuration = settings.get('longBreakDuration')
-  const strictMode = settings.get('longBreakStrictMode')
+  const isPrayer = Boolean(prayer)
+  activeLongBreakIsPrayer = isPrayer
+  const breakDuration = isPrayer ? settings.get('prayerBreakDuration') : settings.get('longBreakDuration')
+  const strictMode = isPrayer ? false : settings.get('longBreakStrictMode')
   const postponesLimit = settings.get('longBreakPostponesLimit')
   const postponableDurationPercent = settings.get('longBreakPostponableDurationPercent')
   const postponable = settings.get('longBreakPostpone') &&
@@ -1078,10 +900,21 @@ function startLongBreak () {
   const modalPath = 'file://' + join(__dirname, '/longBreak.html')
   longBreakWins = []
 
-  const defaultNextIdea = settings.get('ideas') ? longBreakIdeas.randomElement : ['', '']
-  const idea = nextIdea ? (nextIdea.map((val, index) => val || defaultNextIdea[index])) : defaultNextIdea
-  nextIdea = null
-  lastBreak = { type: 'long', idea }
+  let idea
+  if (isPrayer) {
+    const prayerName = i18next.t(prayer.isJumuah ? 'prayer.jumuah' : `prayer.${prayer.key}`)
+    idea = [
+      i18next.t('prayer.title', { name: prayerName }),
+      prayer.heldBreak ? i18next.t('prayer.held') : ''
+    ]
+  } else {
+    const isFasting = !settings.get('useIdeasFromSettings') && isRamadanFastingWindow(Date.now(), settings.store)
+    const longPool = (isFasting && fastingLongBreakIdeas) ? fastingLongBreakIdeas : longBreakIdeas
+    const defaultNextIdea = settings.get('ideas') ? longPool.randomElement : ['', '']
+    idea = nextIdea ? (nextIdea.map((val, index) => val || defaultNextIdea[index])) : defaultNextIdea
+    nextIdea = null
+    lastBreak = { type: 'long', idea }
+  }
   const backgroundImage = backgroundImages.nextImage()
 
   if (!settings.get('silentNotifications')) {
@@ -1096,24 +929,25 @@ function startLongBreak () {
     const shortcut = settings.get('endBreakShortcut')
     if (shortcut) {
       globalShortcut.register(shortcut, () => {
-        log.info('Stretchly: end break shortcut pressed during Long break')
+        log.info(`Stretchly: end break shortcut pressed during ${isPrayer ? 'Prayer' : 'Long'} break`)
         const passedPercent = (Date.now() - startTime) / breakDuration * 100
         if (passedPercent >= 100) {
-          decreaseDanger(2)
-          finishLongBreak(false)
+          if (!isPrayer) decreaseDanger(2)
+          finishLongBreak(false, true, isPrayer)
           return
         }
         if (canPostpone(postponable, passedPercent, postponableDurationPercent)) {
           postponeLongBreak()
         } else if (canSkip(strictMode, postponable, passedPercent, postponableDurationPercent)) {
-          increaseDanger(2)
-          finishLongBreak(false)
+          if (!isPrayer) increaseDanger(2)
+          finishLongBreak(false, true, isPrayer)
         }
       })
     }
     return [idea, startTime, breakDuration, strictMode,
       postponable, postponableDurationPercent,
-      calculateBackgroundColor(settings.get('longBreakColor')), danger, settings.get('breakHealthMode'), backgroundImage]
+      calculateBackgroundColor(settings.get('longBreakColor')), danger, settings.get('breakHealthMode'), backgroundImage,
+      isPrayer ? PRAYER_POSTPONE_MS : settings.get('longBreakPostponeTime')]
   })
 
   const contentDisplayId = displayManager.getContentDisplayId()
@@ -1141,7 +975,7 @@ function startLongBreak () {
       focusable: showBreaksAsRegularWindows,
       alwaysOnTop: !showBreaksAsRegularWindows,
       hasShadow: false,
-      title: 'Stretchly',
+      title: i18next.t('app.name'),
       titleBarStyle: process.platform === 'darwin' ? (showBreaksAsRegularWindows ? 'default' : 'hidden') : undefined,
       titleBarOverlay: process.platform === 'darwin' ? !showBreaksAsRegularWindows : undefined,
       webPreferences: {
@@ -1183,7 +1017,7 @@ function startLongBreak () {
     const onLongBreakLoaded = (event) => {
       if (event.sender !== longBreakWinLocal.webContents) return
       ipcMain.off('long-break-loaded', onLongBreakLoaded)
-      log.info('Stretchly: Long break window loaded')
+      log.info(`Stretchly: ${isPrayer ? 'Prayer' : 'Long'} break window loaded`)
       if (showBreaksAsRegularWindows) {
         longBreakWinLocal.show()
       } else {
@@ -1201,8 +1035,13 @@ function startLongBreak () {
         }
       }
       if (localDisplayId === emitOnId) {
-        breakPlanner.emit('longBreakStarted', true)
-        log.info('Stretchly: starting Long break')
+        if (isPrayer) {
+          breakPlanner.emit('prayerBreakStarted', true)
+          log.info('Stretchly: starting Prayer break')
+        } else {
+          breakPlanner.emit('longBreakStarted', true)
+          log.info('Stretchly: starting Long break')
+        }
       }
 
       if (!settings.get('fullscreen') && process.platform !== 'darwin') {
@@ -1222,7 +1061,7 @@ function startLongBreak () {
     longBreakWinLocal.setAlwaysOnTop(!showBreaksAsRegularWindows, 'pop-up-menu')
     if (longBreakWinLocal) {
       longBreakWinLocal.on('close', (e) => {
-        if (breakPlanner.scheduler.timeLeft > 0 && settings.get('longBreakStrictMode')) {
+        if (breakPlanner.scheduler.timeLeft > 0 && !isPrayer && settings.get('longBreakStrictMode')) {
           log.info('Stretchly: preventing closing break window as in strict mode')
           e.preventDefault()
         }
@@ -1312,11 +1151,16 @@ function finishMiniBreak (shouldPlaySound = true, shouldPlanNext = true) {
   updateTray()
 }
 
-function finishLongBreak (shouldPlaySound = true, shouldPlanNext = true) {
+function finishLongBreak (shouldPlaySound = true, shouldPlanNext = true, isPrayer = activeLongBreakIsPrayer) {
+  activeLongBreakIsPrayer = false
   longBreakWins = breakComplete(shouldPlaySound, longBreakWins, 'long')
-  log.info(`Stretchly: finishing Long break (shouldPlanNext: ${shouldPlanNext})`)
+  log.info(`Stretchly: finishing ${isPrayer ? 'Prayer' : 'Long'} break (shouldPlanNext: ${shouldPlanNext})`)
   if (shouldPlanNext) {
-    breakPlanner.nextBreak()
+    if (isPrayer) {
+      breakPlanner.nextBreakAfterPrayer()
+    } else {
+      breakPlanner.nextBreak()
+    }
   } else {
     breakPlanner.clear()
   }
@@ -1332,10 +1176,12 @@ function postponeMiniBreak () {
 }
 
 function postponeLongBreak () {
-  increaseDanger(1)
+  const isPrayer = activeLongBreakIsPrayer
+  activeLongBreakIsPrayer = false
+  if (!isPrayer) increaseDanger(1)
   longBreakWins = breakComplete(false, longBreakWins, 'long')
   breakPlanner.postponeCurrentBreak()
-  log.info('Stretchly: postponing Long break')
+  log.info(`Stretchly: postponing ${isPrayer ? 'Prayer' : 'Long'} break`)
   updateTray()
 }
 
@@ -1345,7 +1191,8 @@ function skipToMiniBreak (delay) {
     miniBreakWins = breakComplete(false, miniBreakWins)
   }
   if (longBreakWins) {
-    increaseDanger(2)
+    if (!activeLongBreakIsPrayer) increaseDanger(2)
+    activeLongBreakIsPrayer = false
     longBreakWins = breakComplete(false, longBreakWins)
   }
   if (delay) {
@@ -1364,7 +1211,8 @@ function skipToLongBreak (delay) {
     miniBreakWins = breakComplete(false, miniBreakWins)
   }
   if (longBreakWins) {
-    increaseDanger(2)
+    if (!activeLongBreakIsPrayer) increaseDanger(2)
+    activeLongBreakIsPrayer = false
     longBreakWins = breakComplete(false, longBreakWins)
   }
   if (delay) {
@@ -1373,6 +1221,22 @@ function skipToLongBreak (delay) {
   } else {
     breakPlanner.skipToLongBreak()
     log.info('Stretchly: skipping to Long break')
+  }
+  updateTray()
+}
+
+function skipToPrayerBreak (delay) {
+  if (miniBreakWins) {
+    miniBreakWins = breakComplete(false, miniBreakWins)
+  }
+  if (longBreakWins) {
+    activeLongBreakIsPrayer = false
+    longBreakWins = breakComplete(false, longBreakWins)
+  }
+  if (delay) {
+    breakPlanner.skipToPrayerBreak(delay)
+  } else {
+    breakPlanner.skipToPrayerBreak()
   }
   updateTray()
 }
@@ -1403,6 +1267,7 @@ function resetBreaks () {
     miniBreakWins = breakComplete(false, miniBreakWins)
   }
   if (longBreakWins) {
+    activeLongBreakIsPrayer = false
     longBreakWins = breakComplete(false, longBreakWins)
   }
   danger = 0
@@ -1426,20 +1291,27 @@ function loadIdeas () {
   if (settings.get('useIdeasFromSettings')) {
     longBreakIdeasData = settings.get('longBreakIdeas')
     miniBreakIdeasData = settings.get('miniBreakIdeas')
+    fastingLongBreakIdeas = null
+    fastingMiniBreakIdeas = null
     log.info('Stretchly: loading custom break ideas from preferences file')
   } else {
     const t = i18next.getFixedT('en')
     miniBreakIdeasData = Object.keys(t('miniBreakIdeas',
       { returnObjects: true }))
       .map((item) => {
-        return { data: i18next.t(`miniBreakIdeas.${item}.text`), enabled: true }
+        return { id: item, data: i18next.t(`miniBreakIdeas.${item}.text`), enabled: true }
       })
 
     longBreakIdeasData = Object.keys(t('longBreakIdeas',
       { returnObjects: true }))
       .map((item) => {
-        return { data: [i18next.t(`longBreakIdeas.${item}.title`), i18next.t(`longBreakIdeas.${item}.text`)], enabled: true }
+        return { id: item, data: [i18next.t(`longBreakIdeas.${item}.title`), i18next.t(`longBreakIdeas.${item}.text`)], enabled: true }
       })
+
+    const fastingMiniData = filterIdeasForFasting(miniBreakIdeasData)
+    const fastingLongData = filterIdeasForFasting(longBreakIdeasData)
+    fastingMiniBreakIdeas = new IdeasLoader(fastingMiniData.length > 0 ? fastingMiniData : miniBreakIdeasData).ideas()
+    fastingLongBreakIdeas = new IdeasLoader(fastingLongData.length > 0 ? fastingLongData : longBreakIdeasData).ideas()
     log.info('Stretchly: loading default break ideas')
   }
 
@@ -1450,11 +1322,11 @@ function loadIdeas () {
 function pauseBreaks (milliseconds) {
   if (miniBreakWins) {
     increaseDanger(1)
-    finishMiniBreak(false)
+    finishMiniBreak(false, false)
   }
   if (longBreakWins) {
-    increaseDanger(2)
-    finishLongBreak(false)
+    if (!activeLongBreakIsPrayer) increaseDanger(2)
+    finishLongBreak(false, false)
   }
   breakPlanner.pause(milliseconds)
   log.info(`Stretchly: pausing breaks for ${milliseconds}ms`)
@@ -1536,10 +1408,19 @@ function updateTray () {
 
     updateToolTip()
 
-    const newTrayIconPath = trayIconPath()
+    const icon = buildTrayAppIcon()
+    const newTrayIconPath = trayIconPath(icon)
     if (newTrayIconPath !== currentTrayIconPath) {
       appIcon.setImage(newTrayIconPath)
       currentTrayIconPath = newTrayIconPath
+    }
+
+    if (process.platform === 'darwin') {
+      const newTrayTitle = icon.trayTitle
+      if (newTrayTitle !== currentTrayTitle) {
+        appIcon.setTitle(newTrayTitle)
+        currentTrayTitle = newTrayTitle
+      }
     }
 
     const newTrayMenuTemplate = getTrayMenuTemplate()
@@ -1558,7 +1439,7 @@ function getTrayMenuTemplate () {
     trayMenu.push({
       label: i18next.t('main.downloadLatestVersion'),
       click: function () {
-        shell.openExternal('https://hovancik.net/stretchly/downloads')
+        shell.openExternal('https://github.com/ma7moudfathy/mena-breaks/releases')
       }
     }, {
       type: 'separator'
@@ -1568,8 +1449,7 @@ function getTrayMenuTemplate () {
   const statusMessage = new StatusMessages({
     breakPlanner,
     settings,
-    i18next,
-    humanizeDuration
+    i18next
   }).trayMessage
 
   if (statusMessage !== '') {
@@ -1660,6 +1540,18 @@ function getTrayMenuTemplate () {
   trayMenu.push({
     type: 'separator'
   }, {
+    label: i18next.t('main.ramadanMode'),
+    type: 'checkbox',
+    checked: Boolean(settings.get('ramadanMode')),
+    click: function (menuItem) {
+      applySettingChange('ramadanMode', menuItem.checked)
+      if (preferencesWin && !preferencesWin.isDestroyed()) {
+        preferencesWin.webContents.send('renderSettings', settings.store)
+      }
+    }
+  }, {
+    type: 'separator'
+  }, {
     label: i18next.t('main.preferences'),
     click: function () {
       createPreferencesWindow()
@@ -1668,12 +1560,6 @@ function getTrayMenuTemplate () {
     label: i18next.t('main.advancedPreferences'),
     click: function () {
       createAdvancedPreferencesWindow()
-    }
-  }, {
-    label: i18next.t('main.syncPreferences'),
-    visible: !settings.get('hideSyncPreferences'),
-    click: function () {
-      createSyncPreferencesWindow()
     }
   }, {
     type: 'separator'
@@ -1693,8 +1579,7 @@ function updateToolTip () {
   const message = new StatusMessages({
     breakPlanner,
     settings,
-    i18next,
-    humanizeDuration
+    i18next
   }).trayMessage
   if (message !== '') {
     trayMessage += '\n\n' + message
@@ -1732,26 +1617,30 @@ ipcMain.on('finish-mini-break', function (event, shouldPlaySound, manualAwaiting
 })
 
 ipcMain.on('finish-long-break', function (event, shouldPlaySound, manualAwaiting, source = 'button') {
-  log.info(`Stretchly: ${manualAwaiting ? 'finish' : 'skip'} requested during Long break (source: ${source})`)
-  if (manualAwaiting) {
-    decreaseDanger(2)
-  } else {
-    increaseDanger(2)
+  const isPrayer = activeLongBreakIsPrayer
+  log.info(`Stretchly: ${manualAwaiting ? 'finish' : 'skip'} requested during ${isPrayer ? 'Prayer' : 'Long'} break (source: ${source})`)
+  if (!isPrayer) {
+    if (manualAwaiting) {
+      decreaseDanger(2)
+    } else {
+      increaseDanger(2)
+    }
   }
-  finishLongBreak(shouldPlaySound)
+  finishLongBreak(shouldPlaySound, true, isPrayer)
 })
 
-ipcMain.on('save-setting', function (event, key, value) {
+function applySettingChange (key, value) {
+  if (!validateSetting(key, value)) {
+    log.warn(`Stretchly: ignoring invalid value for setting '${key}': ${JSON.stringify(value)}`)
+    return false
+  }
+
   if (key === 'naturalBreaks') {
     breakPlanner.naturalBreaks(value)
   }
 
   if (key === 'monitorDnd') {
     breakPlanner.doNotDisturb(value)
-  }
-
-  if (key === 'language') {
-    i18next.changeLanguage(value)
   }
 
   if (key === 'themeSource') {
@@ -1775,6 +1664,9 @@ ipcMain.on('save-setting', function (event, key, value) {
       trayUpdateIntervalObj = null
       appIcon.destroy()
       appIcon = null
+      currentTrayIconPath = null
+      currentTrayTitle = null
+      currentTrayMenuTemplate = null
     }
   }
 
@@ -1789,7 +1681,24 @@ ipcMain.on('save-setting', function (event, key, value) {
 
   settings.set(key, value)
 
+  if (key === 'language') {
+    i18next.changeLanguage(value)
+  }
+
+  if (REPLAN_SETTING_KEYS.has(key)) {
+    breakPlanner.replan({ resetHandledPrayers: key === 'city' || key === 'prayerOffset' })
+  }
+
   updateTray()
+  return true
+}
+
+ipcMain.handle('save-setting', function (event, key, value) {
+  return applySettingChange(key, value)
+})
+
+ipcMain.handle('prayer-info', function (event) {
+  return getPrayerInfo(Date.now(), settings.store, i18next)
 })
 
 ipcMain.on('update-tray', function (event) {
@@ -1806,7 +1715,7 @@ ipcMain.on('restore-defaults', () => {
   dialog.showMessageBox(dialogOpts).then(async (returnValue) => {
     if (returnValue.response === 0) {
       log.info('Stretchly: restoring default settings')
-      settings.store = Object.assign(defaultSettings, { isFirstRun: false, __internal__: settings.get('__internal__') })
+      settings.store = Object.assign({}, defaultSettings, { isFirstRun: false, __internal__: settings.get('__internal__') })
       initialize(false)
     }
   })
@@ -1817,24 +1726,15 @@ ipcMain.on('play-sound', (event, sound) => {
 })
 
 ipcMain.handle('show-debug', (event) => {
-  const reference = breakPlanner.scheduler.reference
-  const timeleft = formatTimeRemaining(
-    breakPlanner.scheduler.timeLeft, settings.get('language'),
-    i18next, humanizeDuration
-  )
+  const reference = breakPlanner.scheduler?.reference ?? null
+  const timeleft = formatTimeRemaining(breakPlanner.scheduler?.timeLeft || 0)
   const breaknumber = breakPlanner.breakNumber
   const postponesnumber = breakPlanner.postponesNumber
   const doNotDisturb = breakPlanner.dndManager.isOnDnd
-  let settingsFile = settings.path
-  let logsFile = log.transports.file.getFile().path
-  let imagesFolder = join(app.getPath('userData'), 'images')
-  let audioFolder = join(app.getPath('userData'), 'audio')
-  if (insideWindowsStore()) {
-    settingsFile = settingsFile.replace('Roaming', 'Local\\Packages\\33881JanHovancik.stretchly_24fg4m0zq65je\\LocalCache\\Roaming')
-    logsFile = logsFile.replace('Roaming', 'Local\\Packages\\33881JanHovancik.stretchly_24fg4m0zq65je\\LocalCache\\Roaming')
-    imagesFolder = imagesFolder.replace('Roaming', 'Local\\Packages\\33881JanHovancik.stretchly_24fg4m0zq65je\\LocalCache\\Roaming')
-    audioFolder = audioFolder.replace('Roaming', 'Local\\Packages\\33881JanHovancik.stretchly_24fg4m0zq65je\\LocalCache\\Roaming')
-  }
+  const settingsFile = settings.path
+  const logsFile = log.transports.file.getFile().path
+  const imagesFolder = join(app.getPath('userData'), 'images')
+  const audioFolder = join(app.getPath('userData'), 'audio')
   return [
     reference,
     timeleft,
@@ -1854,17 +1754,6 @@ ipcMain.on('open-preferences', function (event) {
 
 ipcMain.handle('current-settings', (event) => {
   return settings.store
-})
-
-ipcMain.handle('restore-remote-settings', (event, remoteSettings) => {
-  if (event.senderFrame !== syncPreferencesWin?.webContents.mainFrame ||
-      event.senderFrame?.origin !== syncPreferencesUrl.origin) {
-    log.error(`Stretchly: rejected preferences restore from origin ${event.senderFrame?.origin ?? 'unknown'}`)
-    throw new Error('Only the Stretchly Sync page can restore preferences')
-  }
-  log.info('Stretchly: restoring remote settings')
-  settings.store = remoteSettings
-  return initialize(false)
 })
 
 ipcMain.handle('i18next-translate', (event, key, options) => {

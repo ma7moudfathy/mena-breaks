@@ -1,10 +1,11 @@
 import defaultLongBreakIdeas from './defaultLongBreakIdeas.js'
 import defaultMiniBreakIdeas from './defaultMiniBreakIdeas.js'
-import { insideFlatpak, insideWindowsStore, insideSnap, insideWindowsPortable } from './utils.js'
+import { insideWindowsPortable } from './utils.js'
+import { defaultCityForTimeZone } from './cities.js'
 
 export default {
   miniBreakDuration: 20000,
-  miniBreakInterval: 600000,
+  miniBreakInterval: 1200000,
   longBreakDuration: 300000,
   longBreakInterval: 2,
   longBreakNotification: true,
@@ -18,14 +19,14 @@ export default {
   morningHour: 6,
   miniBreakPostpone: true,
   longBreakPostpone: true,
-  miniBreakPostponeTime: 120000,
+  miniBreakPostponeTime: 300000,
   longBreakPostponeTime: 300000,
   miniBreakPostponesLimit: 1,
   miniBreakPostponableDurationPercent: 30,
   longBreakPostponesLimit: 1,
   longBreakPostponableDurationPercent: 30,
-  longBreakColor: '#478484',
-  miniBreakColor: '#478484',
+  longBreakColor: '#0A0E27',
+  miniBreakColor: '#0A0E27',
   breakBackgroundImage: false,
   breakImageFolder: '',
   transparentMode: false,
@@ -42,7 +43,16 @@ export default {
   naturalBreaksCheckInterval: 2000,
   allScreens: true,
   useIdeasFromSettings: false,
-  language: 'en',
+  language: 'ar',
+  city: defaultCityForTimeZone(),
+  prayerBreaks: true,
+  prayerBreakDuration: 600000,
+  prayerOffset: 0,
+  ramadanMode: false,
+  workHoursOnly: false,
+  workDays: null,
+  workStart: '09:00',
+  workEnd: '17:00',
   notifyNewVersion: true,
   isFirstRun: true,
   posLatitude: 0.0,
@@ -87,14 +97,12 @@ export default {
   startLastBreakAgainShortcut: '',
   showTrayMenuInStrictMode: false,
   customPreferencesMessage: '',
-  disableAppUpdateFeatures: insideFlatpak() || insideWindowsStore() || insideSnap() || insideWindowsPortable(),
+  disableAppUpdateFeatures: insideWindowsPortable(),
   hidePreferencesFileLocation: false,
   hideStrictModePreferences: false,
-  hideSyncPreferences: false,
   miniBreakManualFinish: false,
   longBreakManualFinish: false,
   breakHealthMode: false,
   openAtLogin: false,
-  forceX11OnWayland: false,
-  _migratedOpenAtLogin: false
+  forceX11OnWayland: false
 }

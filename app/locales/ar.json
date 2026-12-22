@@ -1,0 +1,415 @@
+{
+  "app": {
+    "name": "فاصل"
+  },
+  "main": {
+    "toolTipHeader": "$t(app.name)",
+    "miniBreakIn": "استراحة قصيرة $t(utils.inSeconds, {\"count\": {{seconds}} })",
+    "longBreakIn": "استراحة طويلة $t(utils.inSeconds, {\"count\": {{seconds}} })",
+    "resumingBreaks": "عادت الاستراحات",
+    "downloadLatestVersion": "تنزيل أحدث إصدار",
+    "toLongBreak": "استراحة طويلة",
+    "toMiniBreak": "استراحة قصيرة",
+    "skipToTheNext": "ابدأ الآن",
+    "resume": "استئناف الاستراحات",
+    "pause": "إيقاف الاستراحات مؤقتًا",
+    "untilMorning": "حتى الصباح",
+    "indefinitely": "حتى أستأنفها",
+    "resetBreaks": "إعادة ضبط المؤقت",
+    "ramadanMode": "وضع رمضان",
+    "quitStretchly": "إنهاء $t(app.name)",
+    "restoreDefaults": "استعادة الإعدادات الافتراضية",
+    "warning": "ستعود كل الإعدادات إلى حالتها الأولى.",
+    "continue": "متابعة",
+    "cancel": "إلغاء",
+    "preferences": "الإعدادات",
+    "advancedPreferences": "إعدادات متقدمة"
+  },
+  "break": {
+    "title": "حان وقت الاستراحة",
+    "postpone": "تأجيل",
+    "postponeBy_zero": "تأجيل",
+    "postponeBy_one": "تأجيل دقيقة واحدة",
+    "postponeBy_two": "تأجيل دقيقتين",
+    "postponeBy_few": "تأجيل {{count}} دقائق",
+    "postponeBy_many": "تأجيل {{count}} دقيقة",
+    "postponeBy_other": "تأجيل {{count}} دقيقة",
+    "skip": "تخطي",
+    "finish": "إنهاء الاستراحة"
+  },
+  "prayer": {
+    "fajr": "الفجر",
+    "dhuhr": "الظهر",
+    "asr": "العصر",
+    "maghrib": "المغرب",
+    "isha": "العشاء",
+    "jumuah": "الجمعة",
+    "title": "حان وقت صلاة {{name}}",
+    "held": "جمعنا استراحتك مع وقت الصلاة.",
+    "soon": "صلاة {{name}} $t(utils.inSeconds, {\"count\": {{seconds}} })"
+  },
+  "preferences": {
+    "title": "إعدادات $t(app.name)",
+    "nav": {
+      "settings": "عام",
+      "prayer": "الصلاة والعمل",
+      "schedule": "المواعيد",
+      "theme": "المظهر",
+      "about": "عن التطبيق"
+    },
+    "settings": {
+      "openAtLogin": "تشغيل $t(app.name) عند تسجيل الدخول",
+      "showBreaksIn": "عرض الاستراحة في:",
+      "window": "نافذة",
+      "fullscreen": "ملء الشاشة",
+      "showIdeas": "عرض اقتراحات أثناء الاستراحة",
+      "allScreens": "عرض الاستراحة على كل الشاشات",
+      "monitorIdleTime": "إيقاف العد عندما تبتعد عن الجهاز",
+      "monitorDnd": "عرض الاستراحات حتى في وضع «عدم الإزعاج»",
+      "language": "اللغة:",
+      "restoreDefaults": "استعادة الإعدادات الافتراضية"
+    },
+    "prayer": {
+      "city": "المدينة",
+      "unconfirmed": "لم نتأكد من الجدول الرسمي لهذا البلد. يمكنك تعديل الفرق بالدقائق.",
+      "today": "أوقات اليوم",
+      "next": "التالية",
+      "disclaimer": "أوقات تقريبية لتنظيم الاستراحات، ولا يُعتمد عليها في الأذان أو الصيام.",
+      "prayerBreaks": "تنظيم الاستراحات حول أوقات الصلاة",
+      "duration": "مدة استراحة الصلاة",
+      "offset": "فرق الدقائق",
+      "offsetHelp": "يُضاف إلى كل الأوقات، من ⁦-30⁩ إلى 30.",
+      "ramadan": "وضع رمضان",
+      "ramadanHelp": "تخلو الاقتراحات من ذكر الأكل والشرب من الفجر إلى المغرب.",
+      "workHoursOnly": "الاستراحات في أيام العمل وساعاته فقط",
+      "workDays": "أيام العمل",
+      "oneDay": "يجب أن يبقى يوم عمل واحد على الأقل.",
+      "from": "من",
+      "to": "إلى",
+      "overnight": "إذا كانت النهاية قبل البداية، امتد العمل إلى ما بعد منتصف الليل."
+    },
+    "schedule": {
+      "miniBreaks": "الاستراحة القصيرة:",
+      "miniBreaksInfo": "لحظات قصيرة ومتكررة لإراحة عينيك وتعديل جلستك.",
+      "enableMiniBreaks": "تفعيل الاستراحة القصيرة",
+      "breakFor": "المدة:",
+      "every": "كل:",
+      "showNotificationBeforeMiniBreak": "تنبيه قبل الاستراحة القصيرة",
+      "enablePostponeMini": "السماح بتأجيل الاستراحة القصيرة",
+      "longBreaks": "الاستراحة الطويلة:",
+      "longBreaksInfo": "استراحة أطول وأقل تكرارًا، تقوم فيها من مكانك.",
+      "enableLongBreaks": "تفعيل الاستراحة الطويلة",
+      "showNotificationBeforeLongBreak": "تنبيه قبل الاستراحة الطويلة",
+      "enablePostponeLong": "السماح بتأجيل الاستراحة الطويلة",
+      "strictMode": "الوضع الصارم:",
+      "strictModeInfo": "يمنع تخطي الاستراحة لمن يريد التزامًا أكبر. ولا يشمل استراحة الصلاة.",
+      "enableStrictMini": "وضع صارم للاستراحة القصيرة",
+      "enableStrictLong": "وضع صارم للاستراحة الطويلة",
+      "cantDisableBoth": "لا يمكن إيقاف نوعي الاستراحة معًا."
+    },
+    "theme": {
+      "appearance": "لون الاستراحة:",
+      "night": "كحلي",
+      "autumnBeBlessed": "خمري",
+      "graphiteCrystal": "فحمي",
+      "coffeeKisses": "بني",
+      "morningSwim": "أزرق هادئ",
+      "snowWhite": "أبيض",
+      "transparentMode": "خلفية شفافة قليلًا",
+      "sounds": "الصوت:",
+      "enableSounds": "تفعيل الأصوات",
+      "crystalGlass": "زجاج",
+      "windChime": "أجراس الريح",
+      "ticToc": "تكّات",
+      "reverie": "نغمة هادئة",
+      "silence": "بلا صوت",
+      "playSound": "استمع إلى الصوت",
+      "trayIcon": "أيقونة الشريط:",
+      "colour": "ملونة",
+      "monochrome": "بلون واحد",
+      "trayIconStyleLabel": "الشكل",
+      "trayIconStyleDefault": "الأيقونة فقط",
+      "trayIconStyleTime": "مع الدقائق المتبقية (ماك)"
+    },
+    "about": {
+      "tagline": "استراحات تناسب يومك",
+      "version": "الإصدار",
+      "latestVersion": "أحدث إصدار",
+      "checkNewVersion": "البحث تلقائيًا عن تحديثات",
+      "madeBy": "من محمود فتحي",
+      "basedOn": "مبني على",
+      "by": "من",
+      "license": "، برخصة",
+      "adhan": "حساب أوقات الصلاة:",
+      "geonames": "مواقع المدن:"
+    }
+  },
+  "advancedPreferences": {
+    "0": "الشاشة الأولى",
+    "1": "الشاشة الثانية",
+    "2": "الشاشة الثالثة",
+    "3": "الشاشة الرابعة",
+    "4": "الشاشة الخامسة",
+    "title": "إعدادات متقدمة",
+    "notifications": "التنبيهات:",
+    "notificationsInfo": "تنبيه من النظام قبل الاستراحة لتستعد لها.",
+    "beforeLongBreak": "قبل الطويلة:",
+    "beforeMiniBreak": "قبل القصيرة:",
+    "newVersion": "التحديثات:",
+    "newVersionNotification": "تنبيهي عند توفر إصدار جديد",
+    "customIdeas": "اقتراحاتك:",
+    "customIdeasInfo": "لكتابة اقتراحاتك الخاصة في ملف الإعدادات. (للمستخدم المتقدم)",
+    "useIdeasFromSettings": "استخدام الاقتراحات من ملف الإعدادات",
+    "breakPostpone": "التأجيل:",
+    "breakPostponeInfo": "عند السماح بالتأجيل، حدد متى يمكنك ذلك، وكم دقيقة، وكم مرة.",
+    "miniBreaks": "الاستراحة القصيرة:",
+    "postponableFor": "متاح خلال:",
+    "postponeFor": "مدة التأجيل:",
+    "maxPostpones": "أقصى عدد:",
+    "longBreaks": "الاستراحة الطويلة:",
+    "pauseUntilMorning": "حتى الصباح:",
+    "pauseUntil": "حتى الساعة:",
+    "pauseUntilMorningInfo": "متى ينتهي الإيقاف «حتى الصباح»؟",
+    "welcomeWindow": "نافذة الترحيب:",
+    "showWelcomeWindow": "عرضها عند التشغيل القادم",
+    "opacityTheme": "الشفافية:",
+    "opacityInfo": "ما مدى تعتيم خلفية الاستراحة؟",
+    "opacity": "التعتيم:",
+    "breakWindowSize": "حجم النافذة:",
+    "breakWindowSizeInfo": "كم تغطي نافذة الاستراحة من الشاشة؟",
+    "breakWindowWidth": "العرض:",
+    "breakWindowHeight": "الارتفاع:",
+    "sounds": "الأصوات:",
+    "volume": "مستوى الصوت:",
+    "miniBreakStartSound": "صوت بداية الاستراحة القصيرة",
+    "longBreakStartSound": "صوت بداية الاستراحة الطويلة",
+    "naturalBreaks": "عند الابتعاد:",
+    "naturalBreaksInfo": "إذا ابتعدت عن الجهاز هذه المدة، يبدأ العد من جديد.",
+    "pauseAfter": "بعد:",
+    "appearance": "مظهر النوافذ:",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "حسب النظام",
+    "showBreaksAsRegularWindowsTitle": "نافذة عادية:",
+    "showBreaksAsRegularWindowsInfo": "تظهر الاستراحة نافذةً عادية لا تبقى فوق غيرها، وتظهر في شريط المهام.",
+    "showBreaksAsRegularWindows": "عرض الاستراحة في نافذة عادية",
+    "useKioskModeTitle": "مساحة مستقلة:",
+    "useKioskModeInfo": "على ماك فقط. تنتقل إلى مساحة عمل خاصة بالاستراحة، ثم تعود إلى مكانك.",
+    "useKioskMode": "فتح استراحة ملء الشاشة في مساحة مستقلة",
+    "screen": "الشاشة:",
+    "screenInfo": "إذا لم تُعرض الاستراحة على كل الشاشات، فاختر أين تظهر.",
+    "showOnMonitor": "عرض الاستراحة على",
+    "primary": "الشاشة الرئيسية",
+    "cursor": "الشاشة التي فيها المؤشر",
+    "showTrayIcon": "أيقونة الشريط:",
+    "toShowTrayIcon": "إظهار أيقونة $t(app.name) في الشريط",
+    "currentTimeInBreaks": "الساعة:",
+    "showCurrentTimeInBreaks": "إظهار الوقت الحالي في نافذة الاستراحة"
+  },
+  "utils": {
+    "remaining": "{{count}}",
+    "elapsed": "+{{count}}",
+    "inAbout": "بعد {{count}} تقريبًا",
+    "none_zero": "{{count}}",
+    "none_one": "{{count}}",
+    "none_two": "{{count}}",
+    "none_few": "{{count}}",
+    "none_many": "{{count}}",
+    "none_other": "{{count}}",
+    "percent_zero": "{{count}}%",
+    "percent_one": "{{count}}%",
+    "percent_two": "{{count}}%",
+    "percent_few": "{{count}}%",
+    "percent_many": "{{count}}%",
+    "percent_other": "{{count}}%",
+    "oclock_zero": "{{count}}:00 صباحًا",
+    "oclock_one": "{{count}}:00 صباحًا",
+    "oclock_two": "{{count}}:00 صباحًا",
+    "oclock_few": "{{count}}:00 صباحًا",
+    "oclock_many": "{{count}}:00 صباحًا",
+    "oclock_other": "{{count}}:00 صباحًا",
+    "seconds_zero": "{{count}} ثانية",
+    "seconds_one": "ثانية واحدة",
+    "seconds_two": "ثانيتان",
+    "seconds_few": "{{count}} ثوانٍ",
+    "seconds_many": "{{count}} ثانية",
+    "seconds_other": "{{count}} ثانية",
+    "minutes_zero": "{{count}} دقيقة",
+    "minutes_one": "دقيقة واحدة",
+    "minutes_two": "دقيقتان",
+    "minutes_few": "{{count}} دقائق",
+    "minutes_many": "{{count}} دقيقة",
+    "minutes_other": "{{count}} دقيقة",
+    "hours_zero": "{{count}} ساعة",
+    "hours_one": "ساعة واحدة",
+    "hours_two": "ساعتان",
+    "hours_few": "{{count}} ساعات",
+    "hours_many": "{{count}} ساعة",
+    "hours_other": "{{count}} ساعة",
+    "days_zero": "{{count}} يوم",
+    "days_one": "يوم واحد",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
+    "inSeconds_zero": "الآن",
+    "inSeconds_one": "بعد ثانية واحدة",
+    "inSeconds_two": "بعد ثانيتين",
+    "inSeconds_few": "بعد {{count}} ثوانٍ",
+    "inSeconds_many": "بعد {{count}} ثانية",
+    "inSeconds_other": "بعد {{count}} ثانية",
+    "inMinutes_zero": "بعد أقل من دقيقة",
+    "inMinutes_one": "بعد دقيقة واحدة",
+    "inMinutes_two": "بعد دقيقتين",
+    "inMinutes_few": "بعد {{count}} دقائق",
+    "inMinutes_many": "بعد {{count}} دقيقة",
+    "inMinutes_other": "بعد {{count}} دقيقة",
+    "inHours_zero": "بعد أقل من ساعة",
+    "inHours_one": "بعد ساعة واحدة",
+    "inHours_two": "بعد ساعتين",
+    "inHours_few": "بعد {{count}} ساعات",
+    "inHours_many": "بعد {{count}} ساعة",
+    "inHours_other": "بعد {{count}} ساعة",
+    "andMinutes_zero": " ",
+    "andMinutes_one": " ودقيقة واحدة",
+    "andMinutes_two": " ودقيقتين",
+    "andMinutes_few": " و{{count}} دقائق",
+    "andMinutes_many": " و{{count}} دقيقة",
+    "andMinutes_other": " و{{count}} دقيقة",
+    "inHoursMinutes": "$t(utils.inHours, {\"count\": {{hours}} })$t(utils.andMinutes, {\"count\": {{minutes}} })"
+  },
+  "process": {
+    "newVersionAvailable": "يتوفر إصدار جديد."
+  },
+  "welcome": {
+    "title": "أهلًا بك في $t(app.name)",
+    "intro": "يذكّرك بأخذ استراحة، ويراعي أوقات الصلاة.",
+    "language": "اللغة",
+    "city": "المدينة",
+    "when": "متى تريد الاستراحات؟",
+    "allDay": "طوال اليوم",
+    "workOnly": "في أيام العمل وساعاته فقط",
+    "later": "بعد البدء، ستجد أيقونة $t(app.name) في شريط القوائم أو شريط المهام. ومنها تفتح الإعدادات.",
+    "getStarted": "ابدأ"
+  },
+  "statusMessages": {
+    "paused": "الاستراحات متوقفة",
+    "indefinitely": "حتى تستأنفها",
+    "dndMode": "وضع «عدم الإزعاج» مفعّل",
+    "appExclusion": "بسبب تطبيق مستثنى",
+    "nextLongBreak": "الاستراحة الطويلة القادمة",
+    "nextMiniBreak": "الاستراحة القصيرة القادمة",
+    "afterMiniBreak_zero": "هي التالية",
+    "afterMiniBreak_one": "بعد استراحة قصيرة واحدة",
+    "afterMiniBreak_two": "بعد استراحتين قصيرتين",
+    "afterMiniBreak_few": "بعد {{count}} استراحات قصيرة",
+    "afterMiniBreak_many": "بعد {{count}} استراحة قصيرة",
+    "afterMiniBreak_other": "بعد {{count}} استراحة قصيرة",
+    "resuming": "تعود",
+    "nextPrayerBreak": "الاستراحة القادمة مع صلاة {{name}} الساعة {{time}}",
+    "outsideWorkHours": "أنت خارج ساعات العمل. تبدأ الاستراحات يوم {{day}} الساعة {{time}}."
+  },
+  "miniBreakIdeas": {
+    "lookFar": {
+      "text": "انظر إلى شيء بعيد حتى تنتهي الاستراحة."
+    },
+    "window": {
+      "text": "انظر من النافذة إلى أبعد نقطة تراها."
+    },
+    "blink": {
+      "text": "ارمش ببطء عدة مرات."
+    },
+    "closeEyes": {
+      "text": "أغمض عينيك وأرحهما قليلًا."
+    },
+    "eyesSides": {
+      "text": "حرّك عينيك ببطء يمينًا ويسارًا دون أن تحرك رأسك."
+    },
+    "eyesUpDown": {
+      "text": "انظر بهدوء إلى أعلى، ثم إلى أسفل."
+    },
+    "shoulderRolls": {
+      "text": "دوّر كتفيك إلى الخلف عدة مرات."
+    },
+    "shoulderDrop": {
+      "text": "ارفع كتفيك نحو أذنيك، ثم أنزلهما وأرخِهما."
+    },
+    "neckTurn": {
+      "text": "أدر رأسك بهدوء إلى اليمين، ثم إلى اليسار."
+    },
+    "neckTilt": {
+      "text": "أمِل رأسك بلطف نحو أحد كتفيك، ثم نحو الآخر."
+    },
+    "armsUp": {
+      "text": "مُدّ ذراعيك إلى أعلى وتمدد قليلًا."
+    },
+    "wrists": {
+      "text": "دوّر معصميك ببطء في الاتجاهين."
+    },
+    "fingers": {
+      "text": "افرد أصابعك ثم اقبض يديك، عدة مرات."
+    },
+    "standUp": {
+      "text": "قف لحظات، ثم اجلس من جديد."
+    },
+    "breathe": {
+      "text": "خذ بضعة أنفاس عميقة وهادئة."
+    },
+    "posture": {
+      "text": "أسند ظهرك، وضع قدميك على الأرض، وأرخِ كتفيك."
+    },
+    "drinkWater": {
+      "text": "اشرب قليلًا من الماء."
+    }
+  },
+  "longBreakIdeas": {
+    "walk": {
+      "title": "تمشية قصيرة",
+      "text": "قم من مكانك وتمشَّ قليلًا في البيت أو المكتب."
+    },
+    "daylight": {
+      "title": "ضوء النهار",
+      "text": "اقترب من النافذة أو اخرج إلى الشرفة بعض الوقت."
+    },
+    "sideStretch": {
+      "title": "تمدد",
+      "text": "قف وارفع ذراعيك، ثم مِل بهدوء إلى كل جانب."
+    },
+    "openChest": {
+      "title": "مدّد كتفيك وصدرك",
+      "text": "شبّك يديك خلف ظهرك واسحب كتفيك إلى الخلف بلطف."
+    },
+    "calves": {
+      "title": "حرّك ساقيك",
+      "text": "استند إلى مكتب ثابت، ثم ارفع كعبيك وأنزلهما عدة مرات."
+    },
+    "tidy": {
+      "title": "رتّب مكتبك",
+      "text": "أعِد ما لا تحتاج إليه الآن إلى مكانه."
+    },
+    "freshAir": {
+      "title": "هواء متجدد",
+      "text": "افتح النافذة قليلًا إن كان الجو مناسبًا."
+    },
+    "noScreens": {
+      "title": "بلا شاشات",
+      "text": "اترك هاتفك على المكتب وابتعد عن الشاشات حتى تنتهي الاستراحة."
+    },
+    "checkIn": {
+      "title": "اطمئن على أحد",
+      "text": "تحدث قليلًا مع من حولك، أو اتصل بمن تود الاطمئنان عليه."
+    },
+    "clearMind": {
+      "title": "أرِح ذهنك",
+      "text": "اجلس بعيدًا عن المكتب، ودع العمل جانبًا لدقائق."
+    },
+    "drinkWaterLong": {
+      "title": "كوب ماء",
+      "text": "قم واملأ كوبًا من الماء، واشربه بهدوء بعيدًا عن الشاشة."
+    },
+    "makeDrink": {
+      "title": "مشروبك المفضل",
+      "text": "حضّر لنفسك مشروبًا تحبه، ودع الشاشة وراءك."
+    }
+  }
+}

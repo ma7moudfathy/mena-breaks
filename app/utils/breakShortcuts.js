@@ -34,7 +34,9 @@ function onShortcut ({ name, duration, settings, log, breakPlanner, functions })
       break
     case 'skipToNextScheduledBreakShortcut':
       log.info('Stretchly: skipping to next scheduled break by shortcut')
-      if (breakPlanner.scheduledBreakType === 'longBreak') {
+      if (breakPlanner.scheduledBreakType === 'prayerBreak' && functions.skipToPrayerBreak) {
+        functions.skipToPrayerBreak()
+      } else if (breakPlanner.scheduledBreakType === 'longBreak') {
         functions.skipToLongBreak()
       } else if (breakPlanner.scheduledBreakType === 'miniBreak') {
         functions.skipToMiniBreak()

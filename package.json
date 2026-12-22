@@ -1,8 +1,8 @@
 {
-  "name": "Stretchly",
-  "desktopName": "net.hovancik.Stretchly",
-  "version": "1.22.1",
-  "description": "The break time reminder app",
+  "name": "mena-breaks",
+  "desktopName": "net.mahmoudfathy.breaks",
+  "version": "0.1.0",
+  "description": "Break reminder that fits a day in the MENA region",
   "main": "app/main.js",
   "type": "module",
   "scripts": {
@@ -16,30 +16,37 @@
     "coverage": "vitest run --coverage",
     "tdd": "vitest --watch test",
     "lint": "cross-env ./node_modules/.bin/standard",
-    "prepublishOnly": "pinst --disable",
-    "postpublish": "pinst --enable",
     "prepare": "husky"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hovancik/stretchly.git"
+    "url": "git+https://github.com/ma7moudfathy/mena-breaks.git"
   },
   "keywords": [
-    "Stretchly",
     "break",
-    "time",
-    "reminder"
+    "reminder",
+    "prayer times",
+    "arabic",
+    "ramadan"
   ],
-  "author": "Jan Hovancik <jan@hovancik.net>",
+  "author": "Mahmoud Fathy",
   "license": "BSD-2-Clause",
   "bugs": {
-    "url": "https://github.com/hovancik/stretchly/issues"
+    "url": "https://github.com/ma7moudfathy/mena-breaks/issues"
   },
-  "homepage": "https://hovancik.net/stretchly",
+  "homepage": "https://mahmoudfathy.net",
   "build": {
     "allowMissingDependencies": false,
-    "appId": "net.hovancik.stretchly",
-    "productName": "Stretchly",
+    "appId": "net.mahmoudfathy.breaks",
+    "productName": "Fasil",
+    "publish": null,
+    "files": [
+      "app/**/*",
+      "build/icon.ico",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY.md"
+    ],
     "dmg": {
       "icon": "build/icon.icns",
       "iconSize": 128,
@@ -64,8 +71,8 @@
         {
           "target": "dmg",
           "arch": [
-            "x64",
-            "arm64"
+            "arm64",
+            "x64"
           ]
         }
       ],
@@ -76,56 +83,21 @@
     },
     "linux": {
       "category": "Utility",
+      "maintainer": "Mahmoud Fathy <184566698+ma7moudfathy@users.noreply.github.com>",
       "syncDesktopName": true,
       "target": [
         "AppImage",
-        "deb",
-        "rpm",
-        "freebsd",
-        "pacman",
-        "tar.xz",
-        "apk"
-      ],
-      "asarUnpack": "node_modules/macos-notification-state/**"
-    },
-    "rpm": {
-      "fpm": [
-        "--rpm-rpmbuild-define",
-        "_build_id_links none"
+        "deb"
       ]
-    },
-    "appx": {
-      "identityName": "33881JanHovancik.stretchly",
-      "publisher": "CN=35004EDA-CCDD-4304-A014-784D754E043F",
-      "publisherDisplayName": "Jan Hovancik",
-      "applicationId": "Stretchly",
-      "displayName": "Stretchly"
     },
     "win": {
       "target": [
-        "nsis",
-        "7z",
-        "appx",
-        "portable"
-      ],
-      "asarUnpack": [
-        "node_modules/windows-notification-state/**",
-        "node_modules/macos-notification-state/**"
+        "nsis"
       ]
-    },
-    "portable": {
-      "artifactName": "${productName} Portable ${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    },
-    "nsisWeb": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    },
-    "snap": {
-      "base": "core22"
     }
   },
   "standard": {
@@ -156,11 +128,11 @@
   },
   "dependencies": {
     "@particle/dbus-next": "^0.11.4",
+    "adhan": "4.4.6",
     "auto-launch": "^6.0.0-rc1",
     "dompurify": "^3.5.1",
     "electron-log": "^5.4.4",
     "electron-store": "^12.0.0",
-    "humanize-duration": "^3.36.1",
     "i18next": "^27.2.12",
     "i18next-fs-backend": "^2.7.4",
     "luxon": "^3.7.2",

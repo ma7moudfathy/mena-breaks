@@ -1,34 +1,35 @@
 import fs from 'node:fs'
 import { DateTime } from 'luxon'
 
-function formatTimeRemaining (milliseconds, locale, i18next, humanizeDuration) {
-  if (locale === 'pt-BR') {
-    locale = 'pt'
-  }
-  return i18next.t('utils.remaining', {
-    count: humanizeDuration(milliseconds,
-      { round: true, delimiter: ' ', language: locale.replace('-', '_'), fallbacks: ['en'] })
-  })
+function formatClock (totalSeconds) {
+  const safe = Math.max(0, totalSeconds)
+  const minutes = Math.floor(safe / 60)
+  const seconds = safe % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-function formatElapsedDuration (milliseconds, locale, i18next, humanizeDuration) {
-  if (locale === 'pt-BR') {
-    locale = 'pt'
-  }
-  return i18next.t('utils.elapsed', {
-    count: humanizeDuration(milliseconds,
-      { round: true, delimiter: ' ', language: locale.replace('-', '_'), fallbacks: ['en'] })
-  })
+function formatTimeRemaining (milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000))
+  return formatClock(totalSeconds)
 }
 
-function formatTimeIn (milliseconds, locale, i18next, humanizeDuration) {
-  if (locale === 'pt-BR') {
-    locale = 'pt'
+function formatElapsedDuration (milliseconds, locale, i18next) {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000))
+  const clock = formatClock(totalSeconds)
+  return i18next ? i18next.t('utils.elapsed', { count: clock }) : `+${clock}`
+}
+
+function formatTimeIn (milliseconds, locale, i18next) {
+  const totalMinutes = Math.max(0, Math.round(milliseconds / 60000))
+  if (totalMinutes < 60) {
+    return i18next.t('utils.inMinutes', { count: totalMinutes })
   }
-  return i18next.t('utils.inAbout', {
-    count: humanizeDuration(milliseconds,
-      { round: true, delimiter: ' ', language: locale.replace('-', '_'), fallbacks: ['en'], units: ['d', 'h', 'm'] })
-  })
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (minutes === 0) {
+    return i18next.t('utils.inHours', { count: hours })
+  }
+  return i18next.t('utils.inHoursMinutes', { hours, minutes })
 }
 
 function formatUnitAndValue (unit, value, i18next) {
@@ -53,9 +54,10 @@ function canPostpone (postpone, passedPercent, postponePercent) {
   return postpone && passedPercent <= postponePercent
 }
 
+// Outside strict mode, skip is available from the first second.
 // does not consider `postponesLimit`
 function canSkip (strictMode, postpone, passedPercent, postponePercent) {
-  return !((postpone && passedPercent <= postponePercent) || strictMode)
+  return !strictMode
 }
 
 function formatKeyboardShortcut (keyboardShortcut) {

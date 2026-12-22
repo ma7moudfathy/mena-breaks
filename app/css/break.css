@@ -23,20 +23,32 @@ body.has-background-image {
   background-size: cover;
 }
 
+/* muted is readable on the navy default only; other colours use full text colour */
 .breaks {
-  align-items: center;
+  --text: #FFFFFF;
+  --muted: #FFFFFF;
   box-sizing: border-box;
-  color: #FFFFFF;
-  display: grid;
-  font-family: 'Noto Sans Light', 'Noto Sans Arabic Light',
-    'Noto Sans CJK KR Light',
-    'Noto Sans Devanagari Light',
-    'Noto Sans Gujarati Light', 'Noto Sans Gurmukhi Light',
-    'Noto Sans Hebrew Light';
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  font-family: 'Noto Sans Light', 'Noto Sans Arabic Light', sans-serif;
   font-weight: 300;
-  grid-template: 85vh 10vh / 100px auto 100px;
-  justify-items: center;
-  min-height: 100%;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 5vh;
+  padding: 24px 100px;
+  text-align: center;
+}
+
+body[class~="0a0e27"] .breaks,
+.has-background-image .breaks {
+  --muted: #94A3B8;
+}
+
+body.ffffff:not(.has-background-image) .breaks {
+  --text: #000000;
+  --muted: #000000;
 }
 
 body.break-health-mode {
@@ -44,100 +56,127 @@ body.break-health-mode {
   transition: box-shadow 450ms ease-out;
 }
 
-.breaks > * {
-  grid-column: 2 / span 1;
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 34em;
 }
 
-.breaks > :nth-child(1) {
-  text-align: center;
+.mini-break-idea,
+.long-break-idea {
+  font-size: 32px;
+  line-height: 1.6;
 }
 
-.breaks > :nth-child(1) > progress {
-  margin-top: 50px;
-}
-
-.breaks > :nth-child(1) >  .mini-break-idea {
-  font-size: 30px;
-  letter-spacing: 0.44px;
-  line-height: 46px;
-}
-
-.breaks > :nth-child(1) >  .long-break-idea {
-  font-size: 36px;
-  letter-spacing: 0.52px;
-  line-height: 49px;
-}
-
-.breaks > :nth-child(1) >  .long-break-text {
-  font-size: 24px;
-  letter-spacing: 0.35px;
-  line-height: 33px;
-  margin-top: 60px;
-}
-
-.breaks > :nth-child(2) {
-  font-size: 18px;
-  letter-spacing: 0.26px;
-  line-height: 18px;
-}
-
-.breaks > :nth-child(2) > a:hover {
-  color: #FFFF00;
-}
-
-.breaks > :nth-child(2) > a img {
-  /* https://codepen.io/sosuke/pen/Pjoqqp */
-  filter: invert(100%) sepia(100%) saturate(0%) hue-rotate(288deg) brightness(102%) contrast(102%);
-  height: 20px;
-  padding-left: 20px;
-  width: 20px;
-}
-
-body[dir=rtl] .breaks > :nth-child(2) > a img {
-  padding-left: 0;
-  padding-right: 20px;
-}
-
-.breaks > :nth-child(2) > a:hover img {
-  filter: invert(87%) sepia(71%) saturate(3206%) hue-rotate(359deg) brightness(101%) contrast(103%);
+.long-break-text {
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1.7;
 }
 
 #progress-time {
+  direction: ltr;
   display: block;
-  font-size: 15px;
-  padding-top: 20px;
+  font-size: clamp(48px, 12vh, 96px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  min-height: 1.2em;
 }
 
-.ffffff:not(.has-background-image) .breaks {
-  color: #000000;
-}
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) > a:hover {
-  color: #ffffff;
+progress {
+  height: 4px;
+  width: min(50vw, 420px);
 }
 
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) > a:hover img,
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) > a:hover {
-  color: #000000;
+progress[value]::-webkit-progress-bar {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 2px;
 }
 
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) .tiptext,
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) .tiptext  {
-  color: #000000;
-  background-color: #ffffff;
-  border: 1px solid #000000;
+progress[value]::-webkit-progress-value {
+  background: var(--muted);
+  border-radius: 2px;
 }
 
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) > a img {
-  filter: hue-rotate(288deg) brightness(102%) contrast(102%);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  min-height: 46px;
 }
 
-.ffffff:not(.has-background-image) .breaks > :nth-child(2) > a:hover img {
-  filter: hue-rotate(359deg) brightness(101%) contrast(103%);
+.actions button {
+  background: transparent;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-family: 'Noto Sans Regular', 'Noto Sans Arabic Regular', sans-serif;
+  font-size: 17px;
+  min-width: 160px;
+  padding: 9px 22px;
 }
 
-.breaks > :last-child {
+.actions button * {
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.actions button.push {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.actions button.push:hover {
+  background: #1D4ED8;
+}
+
+.actions button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+.actions .tiptext {
+  direction: ltr;
+  font-size: 13px;
+  margin: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.clock {
   bottom: 12px;
+  direction: ltr;
   font-size: 28px;
   position: absolute;
   right: 12px;
+}
+
+.tooltip {
+  position: relative;
+}
+
+.tiptext {
+  background: #000000;
+  border: 1px solid #94A3B8;
+  border-radius: 4px;
+  bottom: 130%;
+  color: #FFFFFF;
+  left: 50%;
+  padding: 4px 8px;
+  position: absolute;
+  visibility: hidden;
+  z-index: 1;
+}
+
+.tooltip:hover .tiptext,
+.tooltip:focus-visible .tiptext {
+  visibility: visible;
 }

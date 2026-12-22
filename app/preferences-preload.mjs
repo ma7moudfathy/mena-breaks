@@ -1,6 +1,7 @@
 import {
   exposeElectronApi,
   exposeI18next,
+  exposePrayer,
   exposeRuntime,
   exposeSettings,
   exposeStretchly,
@@ -9,6 +10,7 @@ import {
 
 exposeElectronApi()
 exposeI18next()
+exposePrayer()
 exposeRuntime()
 exposeSettings()
 exposeStretchly()

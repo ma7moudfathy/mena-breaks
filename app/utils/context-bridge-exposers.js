@@ -1,5 +1,4 @@
 import semver from 'semver'
-import humanizeDuration from 'humanize-duration'
 import { contextBridge, ipcRenderer, shell } from 'electron'
 import * as utils from './utils.js'
 import sanitizeIdea from './sanitizeIdea.js'
@@ -24,6 +23,12 @@ function exposeI18next () {
   contextBridge.exposeInMainWorld('i18next', {
     t: (key, options) => ipcRenderer.invoke('i18next-translate', key, options),
     dir: () => ipcRenderer.invoke('i18next-dir')
+  })
+}
+
+function exposePrayer () {
+  contextBridge.exposeInMainWorld('prayer', {
+    info: () => ipcRenderer.invoke('prayer-info')
   })
 }
 
@@ -72,7 +77,7 @@ function exposeSettings () {
       return await ipcRenderer.invoke('current-settings')
     },
     saveSetting: async (key, value) => {
-      ipcRenderer.send('save-setting', key, value)
+      return await ipcRenderer.invoke('save-setting', key, value)
     }
   })
 }
@@ -106,11 +111,11 @@ function exposeUtils () {
   contextBridge.exposeInMainWorld('utils', {
     formatKeyboardShortcut: utils.formatKeyboardShortcut,
     formatCurrentTime: (format) => utils.formatCurrentTime(format),
-    formatTimeRemaining: async (milliseconds, locale) => {
-      return utils.formatTimeRemaining(milliseconds, locale, i18n, humanizeDuration)
+    formatTimeRemaining: async (milliseconds) => {
+      return utils.formatTimeRemaining(milliseconds)
     },
     formatElapsedDuration: async (milliseconds, locale) => {
-      return utils.formatElapsedDuration(milliseconds, locale, i18n, humanizeDuration)
+      return utils.formatElapsedDuration(milliseconds, locale, i18n)
     },
     formatUnitAndValue: (unit, value) => {
       return utils.formatUnitAndValue(unit, value, i18n)
@@ -127,6 +132,7 @@ export {
   exposeElectronApi,
   exposeGlobal,
   exposeI18next,
+  exposePrayer,
   exposeBreaks,
   exposeSemver,
   exposeSettings,

@@ -1,3 +1,14 @@
+const NON_COUNTDOWN_REFS = new Set([
+  null,
+  undefined,
+  'finishMiniBreak',
+  'finishLongBreak',
+  'finishPrayerBreak',
+  'waitForWorkHours',
+  'waitForWorkEnd',
+  'resumeBreaks'
+])
+
 class AppIcon {
   constructor ({
     platform,
@@ -7,7 +18,6 @@ class AppIcon {
     darkMode,
     trayIconStyle,
     timeToBreak,
-    percentage,
     reference
   }) {
     this.platform = platform
@@ -17,7 +27,6 @@ class AppIcon {
     this.darkMode = darkMode
     this.trayIconStyle = trayIconStyle
     this.timeToBreak = timeToBreak
-    this.percentage = percentage
     this.reference = reference
   }
 
@@ -25,31 +34,35 @@ class AppIcon {
     const pausedString = this.paused ? 'Paused' : ''
     const invertedMonochromeString = this.inverted ? 'Inverted' : ''
     const darkModeString = this.darkMode ? 'Dark' : ''
-    let suffixString = ''
-
-    if (!(this.paused || this.reference === 'finishMiniBreak' || this.reference === 'finishLongBreak')) {
-      if (this.trayIconStyle === 'progress' && Number.isInteger(this.percentage) && this.percentage >= 0 && this.percentage <= 100) {
-        suffixString = `Progress${this.percentage}`
-      } else if (this.trayIconStyle === 'time' && Number.isInteger(this.timeToBreak) && this.timeToBreak >= 0 && this.timeToBreak <= 99) {
-        suffixString = `Number${this.timeToBreak}`
-      }
-    }
 
     if (this.monochrome) {
       if (this.platform === 'darwin') {
-        return `trayMacMonochrome${pausedString}${suffixString}Template.png`
+        return `trayMacMonochrome${pausedString}Template.png`
       } else {
         const extString = this.platform === 'win32' ? 'ico' : 'png'
-        return `trayMonochrome${invertedMonochromeString}${pausedString}${suffixString}.${extString}`
+        return `trayMonochrome${invertedMonochromeString}${pausedString}.${extString}`
       }
     } else {
       if (this.platform === 'darwin') {
-        return `trayMac${pausedString}${darkModeString}${suffixString}.png`
+        return `trayMac${pausedString}${darkModeString}.png`
       } else {
         const extString = this.platform === 'win32' ? 'ico' : 'png'
-        return `tray${pausedString}${darkModeString}${suffixString}.${extString}`
+        return `tray${pausedString}${darkModeString}.${extString}`
       }
     }
+  }
+
+  get trayTitle () {
+    if (this.platform !== 'darwin' || this.trayIconStyle !== 'time') {
+      return ''
+    }
+    if (this.paused || NON_COUNTDOWN_REFS.has(this.reference)) {
+      return ''
+    }
+    if (!Number.isInteger(this.timeToBreak) || this.timeToBreak < 0) {
+      return ''
+    }
+    return String(this.timeToBreak)
   }
 
   get windowIconFileName () {

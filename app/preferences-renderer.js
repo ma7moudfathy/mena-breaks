@@ -1,13 +1,16 @@
+/* global Option */
 import VersionChecker from './utils/versionChecker.js'
 import { setSameWidths } from './utils/sameWidths.js'
 import HtmlTranslate from './utils/htmlTranslate.js'
 
+import { fillCities } from './cityOptions-renderer.js'
 import './platform.js'
 
 const versionChecker = new VersionChecker()
 
 window.onload = async (e) => {
   let versionCheckStarted = false
+  let lastPrayerRender = 0
   const bounds = await window.stretchly.getWindowBounds()
   if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
     const imagesWithDarkVersion = document.querySelectorAll('[data-has-dark-version]')
@@ -72,6 +75,7 @@ window.onload = async (e) => {
 
   window.stretchly.onTranslate(async () => {
     renderSettings(await window.settings.currentSettings())
+    renderPrayer()
   })
 
   document.querySelector('.debug button').onclick = async (event) => {
@@ -105,13 +109,15 @@ window.onload = async (e) => {
 
       setSameWidths()
       setWindowHeight()
+      renderPrayer()
     }
   })
 
   function renderSettings (settings, attachEvents = false) {
     document.querySelector('#checkNewVersion').closest('div').classList.toggle('hidden', settings.disableAppUpdateFeatures)
-    if (!settings.disableAppUpdateFeatures && !versionCheckStarted) {
+    if (!settings.disableAppUpdateFeatures && settings.checkNewVersion && !versionCheckStarted) {
       versionCheckStarted = true
+      document.querySelector('#latest').hidden = false
       const label = document.querySelector('.latest-version')
       versionChecker.latest()
         .then(version => { label.textContent = version.replace('v', '') })
@@ -131,10 +137,10 @@ window.onload = async (e) => {
     message.textContent = settings.customPreferencesMessage
     message.classList.toggle('hidden', !settings.customPreferencesMessage)
 
-    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    document.querySelectorAll('input[type="checkbox"]:not([data-day])').forEach(checkbox => {
       const isNegative = checkbox.classList.contains('negative')
       checkbox.checked = isNegative ? !settings[checkbox.value] : settings[checkbox.value]
-      if (attachEvents) {
+      if (attachEvents && !checkbox.closest('.prayer')) {
         checkbox.onchange = (event) =>
           window.settings.saveSetting(checkbox.value,
             isNegative ? !checkbox.checked : checkbox.checked)
@@ -202,10 +208,14 @@ window.onload = async (e) => {
     })
 
     new HtmlTranslate(document).translate()
+    document.documentElement.lang = settings.language
+    document.querySelectorAll('[data-i18next-label]').forEach(async element => {
+      element.setAttribute('aria-label', await window.i18next.t(element.dataset.i18nextLabel))
+    })
     setWindowHeight()
   }
 
-  document.querySelectorAll('.sounds img').forEach(preview => {
+  document.querySelectorAll('.sounds .play').forEach(preview => {
     preview.onclick = () =>
       window.stretchly.playSound(preview.closest('div').querySelector('input').value)
   })
@@ -230,21 +240,100 @@ window.onload = async (e) => {
   document.querySelectorAll('.about a').forEach((item) => {
     item.onclick = (event) => {
       event.preventDefault()
-      if (event.target.classList.contains('file')) {
-        window.electronApi.openPath(event.target.textContent)
+      if (item.classList.contains('file')) {
+        window.electronApi.openPath(item.textContent)
       } else {
-        window.electronApi.openExternal(event.target.href)
+        window.electronApi.openExternal(item.href)
       }
     }
   })
 
-  document.querySelector('[name="supportStretchly"]').onclick = () => {
-    window.electronApi.openExternal('https://hovancik.net/stretchly/sponsor')
-  }
-
   const initialSettings = await window.settings.currentSettings()
   renderSettings(initialSettings, true)
-  window.settings.onRenderSettings(renderSettings)
+  window.settings.onRenderSettings(settings => {
+    renderSettings(settings)
+    renderPrayer()
+  })
+
+  // anything saved on the prayer tab can change the times, days or what is greyed out
+  document.querySelector('.prayer').addEventListener('change', async (event) => {
+    const { target } = event
+    const oneDay = document.querySelector('#oneDay')
+    oneDay.hidden = true
+    if (target.id === 'city') {
+      await window.settings.saveSetting('city', target.value)
+    } else if (target.id === 'workStart' || target.id === 'workEnd') {
+      await window.settings.saveSetting(target.id, target.value)
+    } else if (target.id === 'prayerOffset') {
+      const offset = Math.max(-30, Math.min(30, Math.round(Number(target.value) || 0)))
+      await window.settings.saveSetting('prayerOffset', offset)
+    } else if (target.dataset.day) {
+      const days = [...document.querySelectorAll('[data-day]:checked')].map(day => Number(day.dataset.day))
+      if (days.length === 0) {
+        target.checked = true
+        oneDay.hidden = false
+        return
+      }
+      await window.settings.saveSetting('workDays', days)
+    } else if (target.type === 'checkbox') {
+      await window.settings.saveSetting(target.value, target.checked)
+    } else {
+      return // the duration slider saves itself
+    }
+    renderPrayer()
+  })
+  renderPrayer()
+  // keeps the "next" mark current without touching a list or field in use
+  setInterval(async () => renderTimes(await window.prayer.info()), 30000)
+
+  async function renderPrayer () {
+    const render = ++lastPrayerRender
+    const settings = await window.settings.currentSettings()
+    const info = await window.prayer.info()
+    if (render !== lastPrayerRender) return // a newer change is already being drawn
+
+    await renderTimes(info)
+    const city = fillCities(document.querySelector('#city'), info.cities, settings)
+    document.querySelector('#cityNote').hidden = city?.confirmed !== false
+
+    document.querySelector('#prayerOffset').value = settings.prayerOffset
+    document.querySelector('#prayerBreakDuration').disabled = !settings.prayerBreaks
+    document.querySelector('#workTimes').disabled = !settings.workHoursOnly
+
+    const weekday = new Intl.DateTimeFormat(settings.language, { weekday: 'long', timeZone: 'UTC' })
+    document.querySelectorAll('[data-day]').forEach(day => {
+      const number = Number(day.dataset.day)
+      day.checked = info.workDays.includes(number)
+      day.labels[0].textContent = weekday.format(Date.UTC(2023, 0, 1 + number)) // 2023-01-01 was a Sunday
+    })
+
+    fillHours(document.querySelector('#workStart'), settings.workStart)
+    fillHours(document.querySelector('#workEnd'), settings.workEnd)
+    if (!document.querySelector('.prayer').classList.contains('hidden')) setWindowHeight()
+  }
+
+  async function renderTimes (info) {
+    const nextText = await window.i18next.t('preferences.prayer.next')
+    document.querySelector('.times').replaceChildren(...info.times.map(time => {
+      const item = document.createElement('li')
+      item.append(Object.assign(document.createElement('span'), { textContent: time.label }))
+      if (time.next) {
+        item.className = 'next'
+        item.append(Object.assign(document.createElement('span'), { textContent: nextText }))
+      }
+      item.append(Object.assign(document.createElement('time'), { textContent: time.time }))
+      return item
+    }))
+  }
+
+  // half-hour steps: a list shows Western digits in every system language
+  function fillHours (select, value) {
+    const hours = Array.from({ length: 48 }, (_, i) =>
+      `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+    if (!hours.includes(value)) hours.push(value)
+    select.replaceChildren(...hours.sort().map(hour => new Option(hour, hour)))
+    select.value = value
+  }
 
   document.querySelector('.version').innerHTML = await window.stretchly.getVersion()
 
